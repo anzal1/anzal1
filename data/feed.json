@@ -1,22 +1,22 @@
 {
-  "refreshedAt": "2026-11-29T20:28:20.034Z",
+  "refreshedAt": "2026-11-30T08:13:42.730Z",
   "stale": [],
   "activity": {
-    "total": 381,
+    "total": 417,
     "daily": [
-      17,
       92,
       69,
       37,
       7,
       38,
-      121
+      121,
+      53
     ]
   },
   "github": {
-    "followers": 51,
+    "followers": 52,
     "repos": 23,
-    "stars": 67,
+    "stars": 70,
     "languages": [
       {
         "name": "JavaScript",
@@ -54,7 +54,7 @@
       },
       {
         "name": "nullhawk",
-        "stars": 11,
+        "stars": 14,
         "lang": "Shell",
         "desc": "Model-agnostic, multi-agent security hunting harness: bug bounty, offens"
       },
@@ -82,7 +82,7 @@
     "repo": "nullhawk",
     "message": null,
     "kind": "push",
-    "at": "2026-11-27T16:16:36Z"
+    "at": "2026-11-27T17:49:44Z"
   },
   "latestPost": {
     "title": "Witness Deep Dive: Building Verifiable Provenance fo",
@@ -90,8 +90,8 @@
   },
   "site": {
     "status": 200,
-    "ms": 125
+    "ms": 113
   },
-  "streak": 8,
-  "total": 3108
+  "streak": 9,
+  "total": 3151
 }
