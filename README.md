@@ -1,6 +1,8 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-film-dark.svg">
-  <img alt="Engraved short film. Anzal works late at a desk by an oil lamp while his black cat Mimi steps onto the keyboard. On the wall their shadows are a knight and his cat, and as he scratches her head the shadow knight kneels to stroke the shadow cat. The view then moves through the window to the castle, where the knight and the cat walk the path." src="assets/v3/hero-film-light.svg" width="860">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/v3/hero-line-dark-still.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/v3/hero-line-light-still.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-line-dark.svg">
+  <img alt="A hand-drawn line scene that draws itself. Anzal works at his laptop late at night with his cat Mimi beside him looking up. When the oil lamp lights, their shadows on the wall become a knight holding a lance and a small cat at his feet. A window shows the moon and stars." src="assets/v3/hero-line-light.svg" width="860">
 </picture>
 
 <h3 align="center">Engineer building AI platforms, open source tools, and writing on software.</h3>
