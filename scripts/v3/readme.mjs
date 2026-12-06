@@ -29,8 +29,6 @@ const REPOS = json('data/v3.json').repos;
 
 const HERO_ALT = desc('hero-line');
 const scenery = `<picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/v3/hero-line-dark-still.svg">
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/v3/hero-line-light-still.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-line-dark.svg">
   <img alt="${HERO_ALT}" src="assets/v3/hero-line-light.svg" width="860">
 </picture>`;

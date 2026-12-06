@@ -505,13 +505,24 @@ function draw(t) {
 <clipPath id="glass"><rect x="52" y="68" width="194" height="266"/></clipPath><clipPath id="screen"><rect x="1072" y="340" width="122" height="84"/></clipPath>
 </defs>
 <style>path{fill:none;stroke:${ink};stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.pa{stroke:${shade};stroke-width:1.7}.st{stroke-width:1.5}.cl{stroke-width:1.8}.cd{stroke:${shade};stroke-width:2.2}.mt circle{fill:${glow}}.led{fill:${data}}.ring{fill:none;stroke:${ink};stroke-width:1.2}</style>
-${wall}${shelf}${mFar}${desk}${near}${mMid}${mNear}
+${STILL ? '' : '<g id="film">'}${wall}${shelf}${mFar}${desk}${near}${mMid}${mNear}${STILL ? '' : '</g>'}${STILL ? '' : '<!--STILL-->'}
 </svg>
 `;
 }
 const still = (t) => { STILL = true; const s = draw(t); STILL = false; return s; };
+// Reduced motion lives inside the film itself. GitHub's signed-in <themed-picture>
+// rewrites any <source> whose media mentions prefers-color-scheme, which drops a
+// combined "reduced-motion and dark" query and made the still win for everyone.
+// So the README picks only light or dark, and each film carries its own still
+// frame that a prefers-reduced-motion media query swaps in.
+const embedStill = (film, stillSvg) => {
+  const body = stillSvg.slice(stillSvg.indexOf('</style>') + 8, stillSvg.lastIndexOf('</svg>')).trim()
+    .replace(/<g id="[^"]*">/g, '<g>');
+  const css = '<style>#still{display:none}@media (prefers-reduced-motion: reduce){#film{display:none}#still{display:inline}}</style>';
+  return film.replace('<!--STILL-->', `${css}<g id="still">${body}</g>`);
+};
 for (const t of [LIGHT, DARK]) {
-  const a = draw(t), b = still(t);
+  const b = still(t), a = embedStill(draw(t), b);
   console.log(write(`assets/v3/hero-line-${t.name}.svg`, a), (a.length / 1024).toFixed(0) + ' KB');
   console.log(write(`assets/v3/hero-line-${t.name}-still.svg`, b), (b.length / 1024).toFixed(0) + ' KB');
 }
