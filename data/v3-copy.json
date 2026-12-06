@@ -27,6 +27,13 @@
       "points": [
         "Building the shared AI platform for 30+ universities.",
         "Moving the group from pilots to governed services."
+      ],
+      "about": "Global higher education network where I lead engineering on the shared AI platform across 30+ institutions.",
+      "tags": [
+        "TypeScript",
+        "Python",
+        "PostgreSQL",
+        "AWS"
       ]
     },
     {
@@ -37,6 +44,13 @@
       "points": [
         "Led 14 engineers and interns building Kai.",
         "Built a phone voice runtime with sub-second turns."
+      ],
+      "about": "Software company where I led the team building Kai, a live voice and chat agent platform.",
+      "tags": [
+        "Python",
+        "TypeScript",
+        "Go",
+        "Pipecat"
       ]
     },
     {
@@ -47,6 +61,13 @@
       "points": [
         "Owned Feeding India engineering and cut builds 50%.",
         "Built shared SSR and SSG rendering, contributed to Espresso."
+      ],
+      "about": "Food delivery and dining platform where I owned engineering for Feeding India and built shared web infrastructure.",
+      "tags": [
+        "React",
+        "Next.js",
+        "Node.js",
+        "Go"
       ]
     },
     {
@@ -55,7 +76,15 @@
       "from": "2023-02",
       "to": "2024-06",
       "points": [
-        "Built an e-commerce marketplace generating brand sites automatically."
+        "Built the e-commerce marketplace with multilevel authentication.",
+        "Engineered dynamic brand sites generated automatically per customer."
+      ],
+      "about": "E-commerce platform where I worked as an intern building the core marketplace and automated brand storefronts.",
+      "tags": [
+        "React",
+        "Next.js",
+        "Node.js",
+        "AWS"
       ]
     }
   ],

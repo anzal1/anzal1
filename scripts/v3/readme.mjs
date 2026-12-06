@@ -28,8 +28,8 @@ const LINKS = [
 const REPOS = json('data/v3.json').repos;
 
 const scenery = `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-dark.svg">
-  <img alt="Animated pixel-art lake under layered hills, running through a full day. Mimi, a small black cat, sits on the near hill watching the sky." src="assets/v3/hero-light.svg" width="860">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-ink-dark.svg">
+  <img alt="Hand-engraved night scene: a full moon over a still lake, its light running across the water. Mimi, a small black cat, sits on a rock under tall pines, watching it." src="assets/v3/hero-ink-light.svg" width="860">
 </picture>`;
 
 const links = LINKS.map(([n, href]) => {
@@ -51,9 +51,9 @@ const md = `${scenery}
 
 ${intro}<p align="center">${links}</p>
 
-${pic('career')}
-
 ${repoRows.join('\n')}
+
+${pic('career')}
 
 ${linked('https://github.com/pulls?q=is%3Apr+author%3Aanzal1+is%3Amerged+is%3Apublic', pic('upstream'))}
 

@@ -1,23 +1,23 @@
 /**
- * v3 pulse plate: one 860 x 300 card. Left, a radial year ring (365 days as thin
- * radial bars, contrib ramp by quartile); right, six stats and a monthly sparkline
- * since 2021. Same data as before (contributions.json, feed.json), no network.
+ * v3 pulse plate: an isometric "contribution city", 860 x 340. One block per day of the
+ * last 52 weeks on a 53 x 7 grid, height by that day's count (sqrt-scaled against the real max), top face in the contrib ramp by quartile, side faces darker shades of
+ * the same colour. Under it, four plain stats. Same data as before, no network.
  *
  *   node scripts/v3/activity.mjs  ->  assets/v3/pulse-{light,dark}.svg
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, THEMES, SIZE, RADIUS, svg, fa, esc, r, write } from './primer.mjs';
+import { ROOT, THEMES, SIZE, RADIUS, svg, fa, esc, r, measure, write } from './primer.mjs';
 
 const read = (f) => JSON.parse(readFileSync(join(ROOT, 'data', f), 'utf8'));
 const CONTRIB = read('contributions.json');
-const BEST = Math.max(0, ...CONTRIB.weeks.flatMap((w) => (w.days || w.contributionDays || w).map((d) => d.n ?? d.count ?? 0)));
 const FEED = read('feed.json');
 
-const W = 860, H = 300;
+const W = 860, H = 292;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const NA = 'n/a';
 const num = (v) => (v === null || v === undefined ? NA : v.toLocaleString('en-US'));
+const shortDate = (iso) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 
 /** Intensity 1..4 by quartile of the non-zero values, 0 for none (like the contribution graph). */
 function leveller(values) {
@@ -27,90 +27,157 @@ function leveller(values) {
   return (n) => (n <= 0 ? 0 : n <= a ? 1 : n <= b ? 2 : n <= c ? 3 : 4);
 }
 
+/** Scale a #rrggbb colour's channels by k (k < 1 darkens), giving a side-face shade of the same hue. */
+function shade(hexColour, k) {
+  const c = [1, 3, 5].map((i) => Math.round(parseInt(hexColour.slice(i, i + 2), 16) * k));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+
 const text = (x, y, s, { size = SIZE.label, face = 500, fill, anchor } = {}) =>
   `<text x="${r(x)}" y="${r(y)}" font-size="${size}" ${fa(face)} fill="${fill}"${anchor ? ` text-anchor="${anchor}"` : ''}>${esc(s)}</text>`;
 
-function pulse(t) {
-  // ---- ring
-  const days = CONTRIB.weeks.flat().sort((a, b) => a.date.localeCompare(b.date)).slice(-365);
-  const N = days.length;
-  const CX = 168, CY = 150, R0 = 76, LEN = [0, 9, 18, 28, 40], LBL = 137;
-  const level = leveller(days.map((d) => d.n));
-  const ang = (i) => ((i + 0.5) / N) * Math.PI * 2 - Math.PI / 2;
-  const pt = (a, rad) => [CX + Math.cos(a) * rad, CY + Math.sin(a) * rad];
-  const total = days.reduce((n, d) => n + d.n, 0);
+// ---- data
+const days = CONTRIB.weeks.flat().sort((a, b) => a.date.localeCompare(b.date));
+const COLS = Math.ceil(days.length / 7);
+const MAXN = Math.max(1, ...days.map((d) => d.n));
+const BEST = days.reduce((b, d) => (d.n > b.n ? d : b), days[0]);
+const level = leveller(days.map((d) => d.n));
+// grid cell of a day: column = week, row = weekday (Sunday first, as in the data)
+const first = days[0];
+const cellOf = (d, idx) => ({ i: Math.floor((idx + first.w) / 7), j: d.w ?? (idx + first.w) % 7 });
 
-  let ring = `<circle cx="${CX}" cy="${CY}" r="${R0}" fill="none" stroke="${t.line}" stroke-width="1"/>`;
-  days.forEach((d, i) => {
-    const a = ang(i), lv = level(d.n);
-    if (!lv) {
-      const [x, y] = pt(a, R0);
-      ring += `<circle cx="${r(x)}" cy="${r(y)}" r="0.7" fill="${t.line2}"/>`;
-    } else {
-      const [x1, y1] = pt(a, R0 + 3), [x2, y2] = pt(a, R0 + 3 + LEN[lv]);
-      ring += `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" stroke="${t.contrib[lv]}" stroke-width="1.5" stroke-linecap="round"/>`;
+function pulse(t) {
+  // ---- projection: weeks run to the right (and a touch down), weekdays toward the viewer
+  const AX = 13.6, AY = 0, BX = 7, BY = 6.6, ZMAX = 86;
+  const widthPx = COLS * AX + 7 * BX;
+  const OX = (W - widthPx) / 2 + 7 * BX, OY = 152;
+  const P = (i, j, z = 0) => [OX + i * AX - j * BX, OY + i * AY + j * BY - z];
+  const poly = (pts, fill, extra = '') => `<polygon points="${pts.map((p) => p.map(r).join(',')).join(' ')}" fill="${fill}"${extra}/>`;
+  const INS = 0.07;
+
+  const blocks = days.map((d, idx) => {
+    const { i, j } = cellOf(d, idx);
+    const lv = level(d.n);
+    const z = d.n > 0 ? Math.max(3, Math.sqrt(d.n / MAXN) * ZMAX) : 0;
+    return { d, i, j, lv, z };
+  }).sort((a, b) => (a.i + a.j) - (b.i + b.j) || a.j - b.j);
+
+  let tops = '';
+  let clip = '';
+  let towers = '';
+  let tallest = null;
+  for (const b of blocks) {
+    const { i, j, lv, z } = b;
+    const x0 = i + INS, x1 = i + 1 - INS, y0 = j + INS, y1 = j + 1 - INS;
+    const col = t.contrib[lv];
+    const top = [P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)];
+    if (lv === 0) {
+      tops += poly(top, col, ` stroke="${t.line2}" stroke-opacity="0.45" stroke-width="0.5"`);
+      continue;
     }
+    towers += poly([P(x0, y1, z), P(x1, y1, z), P(x1, y1, 0), P(x0, y1, 0)], shade(col, 0.78));
+    towers += poly([P(x1, y0, z), P(x1, y1, z), P(x1, y1, 0), P(x1, y0, 0)], shade(col, 0.6));
+    towers += poly(top, col);
+    clip += `<polygon points="${top.map((p) => p.map(r).join(',')).join(' ')}"/>`;
+    if (b.d === BEST) tallest = { x: (P(x0, y0, z)[0] + P(x1, y1, z)[0]) / 2, y: (P(x0, y0, z)[1] + P(x1, y1, z)[1]) / 2 };
+  }
+  // flat tiles first sit under the towers because they are in the same depth-sorted pass
+  // (they are drawn in order above), so merge in one pass instead
+  let city = '';
+  for (const b of blocks) {
+    const { i, j, lv, z } = b;
+    const x0 = i + INS, x1 = i + 1 - INS, y0 = j + INS, y1 = j + 1 - INS;
+    const col = t.contrib[lv];
+    const top = [P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)];
+    if (lv === 0) { city += poly(top, col, ` stroke="${t.line2}" stroke-opacity="0.45" stroke-width="0.5"`); continue; }
+    city += poly([P(x0, y1, z), P(x1, y1, z), P(x1, y1, 0), P(x0, y1, 0)], shade(col, 0.78));
+    city += poly([P(x1, y0, z), P(x1, y1, z), P(x1, y1, 0), P(x1, y0, 0)], shade(col, 0.6));
+    city += poly(top, col);
+  }
+
+  // ---- edge labels: months along the front edge, Mon / Wed / Fri on the left edge
+  let months = '';
+  let lastM = -1;
+  days.forEach((d, idx) => {
+    const m = Number(d.date.slice(5, 7));
+    const { i } = cellOf(d, idx);
+    if (m === lastM || d.date.slice(8, 10) > '07') return; // label the week holding the 1st
+    if (i > COLS - 3) return;
+    lastM = m;
+    const [x, y] = P(i + 0.5, 7);
+    months += text(x, y + 16, MONTHS[m - 1], { fill: t.fg3, anchor: 'middle' });
   });
-  let marks = '';
-  days.forEach((d, i) => {
-    if (!d.date.endsWith('-01')) return;
-    const [x, y] = pt(ang(i), LBL);
-    marks += `<text x="${r(x)}" y="${r(y)}" font-size="${SIZE.label}" ${fa(500)} fill="${t.fg3}" text-anchor="middle" dominant-baseline="central">${MONTHS[Number(d.date.slice(5, 7)) - 1]}</text>`;
+  let wk = '';
+  [['Mon', 1], ['Wed', 3], ['Fri', 5]].forEach(([s, j]) => {
+    const [x, y] = P(0, j + 0.5);
+    wk += text(x - 14, y + 4.5, s, { fill: t.fg3, anchor: 'end' });
   });
-  const [tx, ty] = pt(ang(N - 1), R0 - 9);
-  const today = `<circle cx="${r(tx)}" cy="${r(ty)}" r="3.5" fill="${t.iris}"/>`;
-  // one slow loop: a soft arc travels once around inside the ring
-  const arcA = (40 * Math.PI) / 180, rr = R0 - 16;
-  const [ax, ay] = pt(-Math.PI / 2, rr), [bx, by] = pt(-Math.PI / 2 + arcA, rr);
-  const sweep = `<path class="sw" d="M${r(ax)} ${r(ay)} A${rr} ${rr} 0 0 1 ${r(bx)} ${r(by)}" fill="none" stroke="${t.iris}" stroke-opacity="0.5" stroke-width="2" stroke-linecap="round"/>`;
-  const center = `${text(CX, CY + 6, num(CONTRIB.total), { size: SIZE.big, face: 600, fill: t.fg, anchor: 'middle' })}
-  ${text(CX, CY + 28, 'in the last year', { fill: t.fg2, anchor: 'middle' })}`;
+
+  // ---- leader to the tallest tower
+  const lblY = 62;
+  const bestLbl = `Best day, ${num(BEST.n)} on ${shortDate(BEST.date)}`;
+  const bw = measure(bestLbl, SIZE.label, 500);
+  const lx = Math.min(Math.max(tallest.x, 32 + bw / 2), W - 32 - bw / 2);
+  const leader = `<line x1="${r(tallest.x)}" y1="${r(tallest.y)}" x2="${r(tallest.x)}" y2="${lblY + 7}" stroke="${t.fg3}" stroke-width="1"/>
+  <circle cx="${r(tallest.x)}" cy="${r(tallest.y)}" r="3" fill="${t.fg}" stroke="${t.raise}" stroke-width="1.5"/>
+  ${text(lx, lblY, bestLbl, { fill: t.fg, anchor: 'middle' })}`;
+
+  // ---- title and legend
+  const total = num(CONTRIB.total);
+  const tw = measure(total, 24, 600);
+  const title = `${text(32, 40, total, { size: 24, face: 600, fill: t.fg })}
+  ${text(32 + tw + 7, 40, 'contributions in the last year', { size: 15, face: 400, fill: t.fg2 })}`;
+  const SWATCH = 11, GAP = 3;
+  const legW = 5 * SWATCH + 4 * GAP;
+  const moreW = measure('More', SIZE.label, 500);
+  const lessW = measure('Less', SIZE.label, 500);
+  const lgR = W - 32;
+  const sx0 = lgR - moreW - 7 - legW;
+  const legend = `${text(sx0 - 7, 38, 'Less', { fill: t.fg2, anchor: 'end' })}
+  ${t.contrib.map((c, k) => `<rect x="${r(sx0 + k * (SWATCH + GAP))}" y="28" width="${SWATCH}" height="${SWATCH}" rx="2" fill="${c}" stroke="${t.line2}" stroke-opacity="0.45" stroke-width="0.5"/>`).join('')}
+  ${text(lgR, 38, 'More', { fill: t.fg2, anchor: 'end' })}`;
 
   // ---- stats
   const gh = FEED.github ?? {};
   const J = CONTRIB.journey;
   const stats = [
-    [num(J.allTime), `contributions since ${J.since}`],
-    [`${CONTRIB.longest}d`, 'longest streak'],
-    [num(BEST), 'best day'],
-    [num(gh.stars), 'stars earned'],
-    [num(gh.followers), 'followers'],
-    [FEED.lastPush?.repo ?? NA, 'last push'],
+    [`All time since ${J.since}`, num(J.allTime)],
+    ['Longest streak', `${CONTRIB.longest} days`],
+    ['Stars earned', num(gh.stars)],
+    ['Followers', num(gh.followers)],
   ];
-  const GX = 344, CW = 178, TOP = 50, RH = 68;
-  const grid = stats.map(([v, l], i) => {
-    const x = GX + (i % 3) * CW, y = TOP + Math.floor(i / 3) * RH;
-    return `${text(x, y + 30, v, { size: SIZE.display, face: 600, fill: t.fg })}
-  ${text(x, y + 50, l, { fill: t.fg2 })}`;
+  const colW = (W - 64) / 4;
+  const grid = `<line x1="32" y1="226" x2="${W - 32}" y2="226" stroke="${t.line}" stroke-width="1"/>
+  ` + stats.map(([l, v], k) => {
+    const x = 32 + k * colW;
+    return `${text(x, 248, l, { fill: t.fg2 })}
+  ${text(x, 276, v, { size: 22, face: 600, fill: t.fg })}`;
   }).join('\n  ');
 
-  // ---- sparkline, monthly since 2021
-  const keys = Object.keys(J.monthly).sort();
-  const vals = keys.map((k) => J.monthly[k]);
-  const lv = leveller(vals), mx = Math.max(1, ...vals);
-  const SW = 492, SY = 246, SH = 40, gap = 1.5, bw = (SW - gap * (vals.length - 1)) / vals.length;
-  const bars = vals.map((n, i) => {
-    const h = n ? Math.max(3, Math.pow(n / mx, 0.8) * SH) : 2;
-    return `<rect x="${r(GX + i * (bw + gap))}" y="${r(SY - h)}" width="${r(bw)}" height="${r(h)}" rx="1" fill="${n ? t.contrib[lv(n)] : t.line2}"/>`;
-  }).join('');
-  const spark = `${bars}
-  ${text(GX, SY + 20, keys[0].slice(0, 4), { fill: t.fg3 })}
-  ${text(GX + SW, SY + 20, keys.at(-1).slice(0, 4), { fill: t.fg3, anchor: 'end' })}`;
+  // ---- one slow motion: a soft light band crosses the tops left to right
+  const band = 130;
+  const sweep = `<defs>
+  <clipPath id="tops">${clip}</clipPath>
+  <linearGradient id="lt" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${t.name === 'dark' ? t.fg : t.base}" stop-opacity="0"/><stop offset="0.5" stop-color="${t.name === 'dark' ? t.fg : t.base}" stop-opacity="0.34"/><stop offset="1" stop-color="${t.name === 'dark' ? t.fg : t.base}" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g clip-path="url(#tops)"><rect class="sw" x="${-band}" y="50" width="${band}" height="150" fill="url(#lt)"/></g>`;
+  const travel = W + band;
+  const css = `<style>.sw{animation:cross 8s ease-in-out infinite}@keyframes cross{0%{transform:translateX(0)}70%,100%{transform:translateX(${travel}px)}}</style>`;
 
-  const css = `<style>.sw{transform-origin:${CX}px ${CY}px;animation:orbit 18s linear infinite}@keyframes orbit{to{transform:rotate(360deg)}}</style>`;
   const body = `<rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="${RADIUS}" fill="${t.raise}" stroke="${t.line}"/>
   ${css}
-  ${ring}
-  ${marks}
+  ${title}
+  ${legend}
+  ${city}
   ${sweep}
-  ${today}
-  ${center}
-  ${grid}
-  ${spark}`;
+  ${wk}
+  ${months}
+  ${leader}
+  ${grid}`;
   return svg({
     w: W, h: H, body,
-    title: 'Activity pulse',
-    desc: `${num(CONTRIB.total)} contributions in the last year and ${num(J.allTime)} since ${J.since}; longest streak ${CONTRIB.longest} days, best day ${num(BEST)} contributions, ${num(gh.stars)} stars, ${num(gh.followers)} followers, last push to ${FEED.lastPush?.repo ?? NA}.`,
+    title: 'Contribution city',
+    desc: `${total} contributions in the last year, drawn as an isometric city with one block per day; the best day was ${num(BEST.n)} contributions on ${shortDate(BEST.date)}. ${num(J.allTime)} contributions since ${J.since}, longest streak ${CONTRIB.longest} days, ${num(gh.stars)} stars earned, ${num(gh.followers)} followers.`,
   });
 }
 

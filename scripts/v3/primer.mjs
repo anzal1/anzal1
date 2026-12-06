@@ -22,7 +22,7 @@ const mix = (a, b, k) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - 
 /** Five steps: ground, midway to copper, copper, midway to the highlight, highlight. */
 const ramp = (ground, copper, top) => [ground, mix(ground, copper, 0.5), copper, mix(copper, top, 0.5), top];
 
-/** Portfolio tokens. New names (base, raise, raise2, line, line2, fg2, fg3, accentDeep, accentSoft, data) mirror the
+/** Palette tokens (Vesper). New names (base, raise, raise2, line, line2, fg2, fg3, accentDeep, accentSoft, data) mirror the
  *  site's @theme; the old Primer names stay as aliases so every plate keeps working. */
 function theme(name, c) {
   return {
@@ -34,21 +34,20 @@ function theme(name, c) {
   };
 }
 export const DARK = theme('dark', {
-  // Rose Pine (MIT, rosepinetheme.com), cards on GitHub's own dark ground
-  base: '#0d1117', raise: '#191724', raise2: '#1f1d2e', line: '#26233a', line2: '#403d52',
-  fg: '#e0def4', fg2: '#908caa', fg3: '#6e6a86',
-  accent: '#c4a7e7', accentDeep: '#9a7fc4', accentSoft: '#2a273f', data: '#9ccfd8', merged: '#ebbcba',
-  gold: '#f6c177', love: '#eb6f92', pine: '#31748f', foam: '#9ccfd8', iris: '#c4a7e7', rose: '#ebbcba',
-  contrib: ['#1f1d2e', '#21404f', '#31748f', '#5fa3b6', '#9ccfd8'],
+  // Vesper (MIT, raunofreiberg/vesper): near-black cards, one peach accent, mint for data
+  base: '#0d1117', raise: '#121212', raise2: '#1a1a1a', line: '#262626', line2: '#383838',
+  fg: '#ffffff', fg2: '#a0a0a0', fg3: '#707070',
+  accent: '#ffc799', accentDeep: '#e0a370', accentSoft: '#2a2118', data: '#99ffe4', merged: '#ffc799',
+  contrib: ['#1c1c1c', '#3d3024', '#7a5a3e', '#c9956b', '#ffc799'],
 });
 export const LIGHT = theme('light', {
-  // Rose Pine Dawn
-  base: '#ffffff', raise: '#fffaf3', raise2: '#faf4ed', line: '#f2e9e1', line2: '#dfdad9',
-  fg: '#575279', fg2: '#797593', fg3: '#86819a',
-  accent: '#907aa9', accentDeep: '#76608f', accentSoft: '#f2e9e1', data: '#56949f', merged: '#d7827e',
-  gold: '#ea9d34', love: '#b4637a', pine: '#286983', foam: '#56949f', iris: '#907aa9', rose: '#d7827e',
-  contrib: ['#f2e9e1', '#c3dde1', '#7fb2bb', '#56949f', '#286983'],
+  // Vesper, light counterpart derived for GitHub's white ground
+  base: '#ffffff', raise: '#fbfaf8', raise2: '#f3f1ed', line: '#e6e2db', line2: '#cfc8bd',
+  fg: '#171717', fg2: '#4f4f4f', fg3: '#7a7a7a',
+  accent: '#b3612a', accentDeep: '#8c4a1f', accentSoft: '#f7e6d8', data: '#2f8f7a', merged: '#b3612a',
+  contrib: ['#f3f1ed', '#f2d3b6', '#e3a877', '#c97f45', '#9a5524'],
 });
+
 export const THEMES = [LIGHT, DARK];
 
 /** GitHub's language colours for the ones these plates show. */
@@ -119,7 +118,7 @@ ${body}
 }
 
 export function write(rel, content) {
-  const p = join(ROOT, rel);
+  const p = process.env.V3_OUT && rel.startsWith('assets/v3/') ? join(process.env.V3_OUT, rel.slice(10)) : join(ROOT, rel);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, content);
   return p;

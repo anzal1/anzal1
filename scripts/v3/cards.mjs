@@ -55,31 +55,71 @@ function wrapWords(text, size, weight, max, lines) {
   return out;
 }
 
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, k) => '#' + hexRgb(a).map((v, i) => Math.round(v + (hexRgb(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+const hash = (str) => { let h = 2166136261; for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
+/** One tint per repo: its language colour pulled toward the theme accent. */
+const tintOf = (t, R) => mix(LANG[R.language] ?? t.fg2, t.accent, 0.45);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monYear = (iso) => `${MON[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+
+/** 32 px emblem: rounded tile, 2 to 3 shapes on a 2 x 2 grid chosen from the repo name. */
+function emblem(t, R, x, y) {
+  const tint = tintOf(t, R), h = hash(`${R.owner}/${R.name}`);
+  const S = 32, cell = 9, gap = 2, o = (S - cell * 2 - gap) / 2;
+  const cells = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  const kinds = ['circle', 'square', 'quarter', 'diamond'];
+  const count = 2 + (h % 2), order = [...cells].sort((p, q) => hash(`${h}${p}`) - hash(`${h}${q}`)).slice(0, count);
+  let g = `<rect x="${x + .5}" y="${y + .5}" width="${S - 1}" height="${S - 1}" rx="8" fill="${mix(t.raise, tint, 0.16)}" stroke="${mix(t.line, tint, 0.4)}"/>`;
+  order.forEach(([cx, cy], i) => {
+    const px = x + o + cx * (cell + gap), py = y + o + cy * (cell + gap);
+    const kind = kinds[(h >>> (3 + i * 2)) % 4], fill = i === 0 ? tint : mix(tint, t.raise, 0.4);
+    const c = cell / 2;
+    if (kind === 'circle') g += `<circle cx="${px + c}" cy="${py + c}" r="${c}" fill="${fill}"/>`;
+    else if (kind === 'square') g += `<rect x="${px}" y="${py}" width="${cell}" height="${cell}" rx="2" fill="${fill}"/>`;
+    else if (kind === 'diamond') g += `<path d="M${px + c} ${py}L${px + cell} ${py + c}L${px + c} ${py + cell}L${px} ${py + c}Z" fill="${fill}"/>`;
+    else { const rot = (h >>> (11 + i)) % 4; const d = [`M${px} ${py}H${px + cell}A${cell} ${cell} 0 0 1 ${px} ${py + cell}Z`, `M${px + cell} ${py}V${py + cell}A${cell} ${cell} 0 0 1 ${px} ${py}Z`, `M${px + cell} ${py + cell}H${px}A${cell} ${cell} 0 0 1 ${px + cell} ${py}Z`, `M${px} ${py + cell}V${py}A${cell} ${cell} 0 0 1 ${px + cell} ${py + cell}Z`][rot]; g += `<path d="${d}" fill="${fill}"/>`; }
+  });
+  return g;
+}
+
 function repoCard(t, R) {
   const copy = COPY.repos[`${R.owner}/${R.name}`];
   const blurb = clean(copy || R.description || R.name);
-  const W = 280, H = 128, PAD = 16;
-  const title = R.owner === 'anzal1' ? R.name : `${R.owner}/${R.name}`;
+  const W = 280, H = 140, PAD = 16, tint = tintOf(t, R);
+  const foreign = R.owner !== 'anzal1';
+  const title = foreign ? `${R.owner}/${R.name}` : R.name;
   const lines = wrapWords(blurb, 13, 400, W - PAD * 2, 2);
-  let body = `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="${RADIUS}" fill="${t.raise}" stroke="${t.line}"/>`;
-  body += `<text x="${PAD}" y="31" font-size="15" ${fa(600)} fill="${t.accent}">${esc(fit(title, 15, 600, W - PAD * 2))}</text>`;
-  lines.forEach((l, i) => {
-    body += `<text x="${PAD}" y="${55 + i * 18}" font-size="13" ${fa(400)} fill="${t.fg2}">${esc(l)}</text>`;
-  });
-  const cy = 106, base = cy + 4;
+  const id = `k-${R.slug}-${t.name}`, tx = PAD + 32 + 12, tw = W - PAD - tx;
+  let body = `<defs><clipPath id="${id}"><rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="${RADIUS}"/></clipPath></defs>`;
+  body += `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="${RADIUS}" fill="${t.raise}" stroke="${t.line}"/>`;
+  body += `<rect x="0" y="0" width="${W}" height="2" fill="${tint}" clip-path="url(#${id})"/>`;
+  body += emblem(t, R, PAD, PAD + 2);
+  const ty = PAD + 2 + 21;
+  if (foreign) {
+    const own = `${R.owner}/`, ow = measure(own, 15, 600);
+    body += `<text x="${tx}" y="${ty}" font-size="15" ${fa(600)}><tspan fill="${t.fg3}">${esc(own)}</tspan><tspan fill="${t.fg}">${esc(fit(R.name, 15, 600, tw - ow))}</tspan></text>`;
+  } else body += `<text x="${tx}" y="${ty}" font-size="15" ${fa(600)} fill="${t.fg}">${esc(fit(title, 15, 600, tw))}</text>`;
+  lines.forEach((l, i) => { body += `<text x="${PAD}" y="${72 + i * 18}" font-size="13" ${fa(400)} fill="${t.fg2}">${esc(l)}</text>`; });
+  const cy = H - PAD - 7, base = cy + 4.5;
+  const upd = `updated ${monYear(R.pushedAt)}`, uw = measure(upd, 12, 400);
+  body += `<text x="${W - PAD}" y="${base}" text-anchor="end" font-size="12" ${fa(400)} fill="${t.fg3}">${upd}</text>`;
   let x = PAD;
+  const room = W - PAD - uw - 12;
   if (R.language) {
-    body += `<circle cx="${x + 5}" cy="${cy}" r="5" fill="${LANG[R.language] ?? t.fg2}"/>`;
-    body += `<text x="${x + 16}" y="${base}" font-size="12" ${fa(500)} fill="${t.fg2}">${esc(R.language)}</text>`;
-    x += 16 + measure(R.language, 12, 500) + 14;
+    body += `<circle cx="${x + 4.5}" cy="${cy}" r="4.5" fill="${LANG[R.language] ?? t.fg2}"/>`;
+    body += `<text x="${x + 15}" y="${base}" font-size="12" ${fa(500)} fill="${t.fg2}">${esc(R.language)}</text>`;
+    x += 15 + measure(R.language, 12, 500) + 12;
   }
-  for (const [name, n] of [['star', R.stars], ['repo-forked', R.forks]]) {
+  for (const [name, n, strong] of [['star', R.stars, true], ['repo-forked', R.forks, false]]) {
     if (!(n > 0)) continue;
-    body += icon(name, x, cy - 7, 14, t.fg2);
-    body += `<text x="${x + 18}" y="${base}" font-size="12" ${fa(500)} fill="${t.fg2}">${n}</text>`;
-    x += 18 + measure(String(n), 12, 500) + 14;
+    const sz = strong ? 13 : 12, wt = strong ? 600 : 500, w = 18 + measure(String(n), sz, wt);
+    if (x + w > room) break;
+    body += icon(name, x, cy - 7, 14, strong ? tint : t.fg2);
+    body += `<text x="${x + 18}" y="${base}" font-size="${sz}" ${fa(wt)} fill="${strong ? t.fg : t.fg2}">${n}</text>`;
+    x += w + 12;
   }
-  const desc = `${title}: ${blurb} ${R.language ? R.language + ', ' : ''}${R.stars} stars, ${R.forks} forks.`;
+  const desc = `${title}: ${blurb} ${R.language ? R.language + ', ' : ''}${R.stars} stars, ${R.forks} forks, ${upd}.`;
   body = `<g style="font-feature-settings:normal">${body}</g>`;
   return svg({ w: W, h: H, title: `Repository ${title}`, desc, body });
 }

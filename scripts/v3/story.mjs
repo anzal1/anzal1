@@ -39,58 +39,82 @@ function wrapCap(text, size, face, max, cap) {
   return out;
 }
 
+function span(from, to) {
+  const [y1, m1] = from.split('-').map(Number);
+  const [y2, m2] = to === 'now' ? [2026, 12] : to.split('-').map(Number);
+  const mo = Math.max(1, (y2 - y1) * 12 + m2 - m1);
+  const y = Math.floor(mo / 12), m = mo % 12;
+  return [y ? `${y} yr` : '', m ? `${m} mo` : ''].filter(Boolean).join(' ');
+}
+const initials = (s) => { const w = s.split(/\s+/).filter(Boolean); return (w.length > 1 ? w.map((x) => x[0]).join('').slice(0, 3) : s.slice(0, 2)).toUpperCase(); };
+
 function career(t) {
-  const W = 860, PAD = 8, TRACK_Y = 12, TOP = 32, GUT = 28;
-  const roles = [...COPY.career].reverse(); // oldest on the left
-  const n = roles.length;
-  // columns share the width by what their headings need, so no company or role name has to wrap
-  const need = roles.map((R) => Math.max(measure(R.company, SIZE.emph, 600), measure(R.role, SIZE.label, 500) * 0.8, 150));
-  const sum = need.reduce((a, c) => a + c, 0), spare = W - 2 * PAD - n * GUT;
-  const cw = need.map((v) => spare * v / sum + GUT); // column widths including gutter
-  const edge = cw.reduce((a, c, i) => (a.push(i ? a[i - 1] + cw[i - 1] : PAD), a), []); // column left edges
-  const xs = edge.map((e, i) => e + (i ? GUT / 2 : 0));
-  const tws = cw.map((c) => c - GUT);
-  const cx = (i) => xs[i] + 5;
-  let b = '';
-  // track: past segments in line2, the segment into the current role fades from line2 to accent
-  const gid = `g-${t.name}`;
-  b += `<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${r(cx(n - 2) + 6)}" y1="0" x2="${r(cx(n - 1) - 6)}" y2="0"><stop offset="0" stop-color="${t.line2}"/><stop offset="1" stop-color="${t.accent}"/></linearGradient></defs>`;
-  for (let i = 1; i < n; i++) {
-    const last = i === n - 1;
-    b += `<line x1="${r(cx(i - 1) + 6)}" y1="${TRACK_Y}" x2="${r(cx(i) - 6)}" y2="${TRACK_Y}" stroke="${last ? `url(#${gid})` : t.line2}" stroke-width="2" stroke-linecap="round"/>`;
-  }
-  // header height per column (company lines, role lines), so the points share one top line
-  const headEnd = roles.map((R, i) => 2 + wrapCap(R.company, SIZE.emph, 600, tws[i], 2).length * 20 + wrapCap(R.role, SIZE.label, 500, tws[i], 2).length * 17 + 1);
-  const datesY = TOP + 16 + Math.max(...headEnd), pointsTop = datesY + 24;
-  let H = 0;
+  const W = 860, RX = 28, CX = 60, CW = W - 8 - CX, PADC = 20, GAP = 16, TOP = 8;
+  const roles = COPY.career; // newest first
+  const inner = CW - 2 * PADC;
+  const gid = `g-${t.name}`, clip = (i) => `c${i}-${t.name}`;
+  let defs = '', cards = '', rail = '';
+  const nodes = [];
+  let y = TOP;
   roles.forEach((R, i) => {
-    const cur = R.to === 'now', x = xs[i];
-    if (cur) {
-      b += `<circle cx="${r(cx(i))}" cy="${TRACK_Y}" r="6" fill="${t.accent}" opacity="0"><animate attributeName="r" values="6;13" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".3;0" dur="4s" repeatCount="indefinite"/></circle>`;
-      b += `<circle cx="${r(cx(i))}" cy="${TRACK_Y}" r="6" fill="${t.accent}"/>`;
-    } else {
-      b += `<circle cx="${r(cx(i))}" cy="${TRACK_Y}" r="5" fill="none" stroke="${t.fg3}" stroke-width="1.5"/>`;
-    }
-    let y = TOP + 16;
-    for (const line of wrapCap(R.company, SIZE.emph, 600, tws[i], 2)) { b += `<text x="${r(x)}" y="${y}" font-size="${SIZE.emph}" ${fa(600)} fill="${t.fg}">${esc(line)}</text>`; y += 20; }
-    y += 2;
-    for (const line of wrapCap(R.role, SIZE.label, 500, tws[i], 2)) { b += `<text x="${r(x)}" y="${y}" font-size="${SIZE.label}" ${fa(500)} fill="${t.fg2}">${esc(line)}</text>`; y += 17; }
-    y += 1;
-    b += `<text x="${r(x)}" y="${y}" font-size="12" ${fa(500)} fill="${t.fg3}">${esc(`${when(R.from)} to ${when(R.to)}`)}</text>`;
-    y = pointsTop;
-    R.points.slice(0, 2).forEach((p, k) => {
-      if (k) y += 8;
-      for (const line of wrapCap(p, SIZE.label, 400, tws[i], 3)) { b += `<text x="${r(x)}" y="${y}" font-size="${SIZE.label}" ${fa(400)} fill="${t.fg2}">${esc(line)}</text>`; y += 18; }
+    const cur = R.to === 'now', x0 = CX + PADC, y0 = y + PADC;
+    const dur = span(R.from, R.to), dates = `${when(R.from)} to ${when(R.to)}`;
+    const durW = measure(dur, 12, 500) + 20;
+    const about = wrapLines(R.about, 14, 400, inner);
+    const pts = R.points.slice(0, 2).map((p) => wrapLines(p, 14, 400, inner - 24));
+    let b = '';
+    // header
+    const tint = cur ? t.accent : t.fg3;
+    b += `<rect x="${x0}" y="${y0}" width="40" height="40" rx="10" fill="${tint}" fill-opacity="${cur ? 0.18 : 0.14}" stroke="${tint}" stroke-opacity=".35"/>`;
+    b += `<text x="${x0 + 20}" y="${y0 + 25}" text-anchor="middle" font-size="${initials(R.company).length > 2 ? 13 : 15}" ${fa(600)} fill="${cur ? t.accent : t.fg2}">${esc(initials(R.company))}</text>`;
+    b += `<text x="${x0 + 52}" y="${y0 + 17}" font-size="18" ${fa(600)} fill="${t.fg}">${esc(fit(R.company, 18, 600, inner - 52 - 130))}</text>`;
+    b += `<text x="${x0 + 52}" y="${y0 + 36}" font-size="14" ${fa(500)} fill="${t.fg2}">${esc(R.role)}</text>`;
+    const rx = x0 + inner;
+    b += `<text x="${rx}" y="${y0 + 13}" text-anchor="end" font-size="13" ${fa(500)} fill="${t.fg3}">${esc(dates)}</text>`;
+    b += `<rect x="${r(rx - durW + 0.5)}" y="${y0 + 20.5}" width="${r(durW - 1)}" height="19" rx="9.5" fill="${t.raise2}" stroke="${t.line}"/>`;
+    b += `<text x="${r(rx - durW / 2)}" y="${y0 + 34}" text-anchor="middle" font-size="12" ${fa(500)} fill="${t.fg2}">${esc(dur)}</text>`;
+    // about
+    let ty = y0 + 40 + 28;
+    for (const l of about) { b += `<text x="${x0}" y="${ty}" font-size="14" ${fa(400)} fill="${t.fg2}">${esc(l)}</text>`; ty += 21; }
+    // points
+    ty += 12;
+    pts.forEach((ls, k) => {
+      if (k) ty += 8;
+      b += icon('check-circle-fill', x0, ty - 12.5, 16, t.accent);
+      for (const l of ls) { b += `<text x="${x0 + 24}" y="${ty}" font-size="14" ${fa(400)} fill="${t.fg}">${esc(l)}</text>`; ty += 21; }
     });
-    H = Math.max(H, y);
+    // tags
+    const tagTop = ty - 21 + 12 + 12;
+    let tx = x0;
+    for (const g of R.tags.slice(0, 4)) {
+      const pw = measure(g, 12, 500) + 24;
+      b += `<rect x="${r(tx + 0.5)}" y="${tagTop + 0.5}" width="${r(pw - 1)}" height="23" rx="10" fill="${t.raise2}" stroke="${t.line}"/>`;
+      b += `<text x="${r(tx + pw / 2)}" y="${tagTop + 16}" text-anchor="middle" font-size="12" ${fa(500)} fill="${t.fg2}">${esc(g)}</text>`;
+      tx += pw + 8;
+    }
+    const ch = tagTop + 24 + PADC - y;
+    defs += `<clipPath id="${clip(i)}"><rect x="${CX}" y="${y}" width="${CW}" height="${ch}" rx="${RADIUS}"/></clipPath>`;
+    cards += `<rect x="${CX + 0.5}" y="${y + 0.5}" width="${CW - 1}" height="${ch - 1}" rx="${RADIUS}" fill="${t.raise}" stroke="${t.line}"/>`;
+    if (cur) cards += `<rect x="${CX}" y="${y}" width="2" height="${ch}" fill="${t.accent}" clip-path="url(#${clip(i)})"/>`;
+    cards += b;
+    nodes.push({ cy: y0 + 20, cur });
+    y += ch + GAP;
   });
-  H = Math.ceil(H - 2);
-  for (let i = 1; i < n; i++) {
-    const hx = r(edge[i]);
-    b += `<line x1="${hx}" y1="${TOP}" x2="${hx}" y2="${H}" stroke="${t.line}"/>`;
-  }
+  const H = Math.ceil(y - GAP + TOP);
+  defs += `<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${nodes[0].cy - 7}"><stop offset="0" stop-color="${t.line2}" stop-opacity="0"/><stop offset="1" stop-color="${t.accent}"/></linearGradient>`;
+  rail += `<line x1="${RX}" y1="0" x2="${RX}" y2="${nodes[0].cy - 7}" stroke="url(#${gid})" stroke-width="2"/>`;
+  nodes.forEach((nd, i) => {
+    if (i) rail += `<line x1="${RX}" y1="${nodes[i - 1].cy + 7}" x2="${RX}" y2="${nd.cy - 7}" stroke="${t.line2}" stroke-width="2"/>`;
+  });
+  nodes.forEach((nd) => {
+    if (nd.cur) {
+      rail += `<circle cx="${RX}" cy="${nd.cy}" r="6" fill="${t.accent}" opacity="0"><animate attributeName="r" values="6;14" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".3;0" dur="4s" repeatCount="indefinite"/></circle>`;
+      rail += `<circle cx="${RX}" cy="${nd.cy}" r="6" fill="${t.accent}"/>`;
+    } else rail += `<circle cx="${RX}" cy="${nd.cy}" r="5" fill="${t.base}" stroke="${t.fg3}" stroke-width="1.5"/>`;
+    rail += `<line x1="${RX + 8}" y1="${nd.cy}" x2="${CX}" y2="${nd.cy}" stroke="${t.line2}" stroke-width="1.5"/>`;
+  });
   const list = roles.map((R) => `${R.role} at ${R.company}, ${when(R.from)} to ${when(R.to)}`).join('; ');
-  return svg({ w: W, h: H, body: b, title: 'Career', desc: `Career journey, oldest to newest from left to right: ${list}.` });
+  return svg({ w: W, h: H, body: `<defs>${defs}</defs>${rail}${cards}`, title: 'Career', desc: `Career timeline, newest first from top to bottom: ${list}.` });
 }
 
 /* ---------- link buttons: auto x 32 ---------- */
