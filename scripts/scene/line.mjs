@@ -12,7 +12,8 @@
  * the camera dollies and trucks and near layers move faster than far ones.
  * Journey (T s): the lamp lights, pull back over the man, Mimi and the mug, drift left across the
  * maker corner, close and slow on the plate as it engraves itself, down to the ball, boots and scarf,
- * the window and a shooting star, the wide shot lives, then the lines retract into the lamp.
+ * the window and a shooting star, the wide shot lives, then the lines retract into the lamp, which
+ * never leaves, so no frame of the loop is empty.
  * Run: node scripts/scene/line.mjs   (RIG_DEBUG=<file.svg> also writes a rig colour map)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -217,6 +218,7 @@ const PARTS = [
 const R0 = 26.6, R1 = 28.6, D0 = 0.4, D1 = 19.9;
 const rT = (t) => R1 - (Math.min(t, D1) - D0) / (D1 - D0) * (R1 - R0);
 const FLAME_OUT = 28.9;
+const KEEP = new Set(['lamp', 'flame']);
 const NOJOIN = new Set(['mimiTail', 'boots', 'skyStars', 'cloud1', 'cloud2', 'mimiEye', 'flame']);
 const SCHED = [];
 for (const [sets, t0, t1, start] of PARTS) {
@@ -284,7 +286,7 @@ if (process.env.CAM_DUMP) writeFileSync(process.env.CAM_DUMP, JSON.stringify({ T
 const FL = [[13, 0.42, 0.3], [34, 0.28, 1.9], [58, 0.2, 4.1], [21, 0.3, 2.6], [8, 0.2, 5.2]];   // cycles per T, weight, phase
 const fl = (t) => { const s = FL.reduce((a, [n, w, p]) => a + w * Math.sin(2 * Math.PI * n * t / T + p), 0); return s / FL.reduce((a, f) => a + f[1], 0); };
 const LIT0 = 1.6, LIT1 = 2.3, GUT0 = 28.4, GUT1 = 28.9;
-const flameL = (t) => t < LIT0 ? 0.12 : t < GUT0 ? 0.12 + 0.88 * smooth(LIT0, LIT1, t) : Math.max(0.02, 1 - smooth(GUT0, GUT1, t));
+const flameL = (t) => t < LIT0 ? 0.12 : t < GUT0 ? 0.12 + 0.88 * smooth(LIT0, LIT1, t) : 0.12 + 0.88 * (1 - smooth(GUT0, GUT1, t));
 const flameA = (t) => 0.1 + 0.28 * (1 - smooth(LIT0, 2.9, t)) * (t < 8 ? 1 : 0) + 0.45 * smooth(28.0, 28.8, t);
 const glowL = (t) => smooth(LIT0, 2.6, t) * (1 - smooth(28.3, 29.0, t));
 
@@ -372,6 +374,9 @@ function draw(t) {
   const glow = t.accent, data = t.data, pal = PAL[t.name];
   const pathOf = (x, cls0 = '') => {
     const { s, a, b, r0, r1 } = x;
+    // the lamp and its ember never leave, so the loop never passes through an empty frame:
+    // the room draws out of the lamp and rewinds back into it
+    if (KEEP.has(s.set)) return `<path d="${s.d || path(s.p)}"/>`;
     const cls = cls0 || (s.set === 'plateArt' ? ' class="pa"' : s.set === 'skyStars' ? ' class="st"' : s.set.startsWith('cloud') ? ' class="cl"' : s.set === 'code' ? ' class="cd"' : '');
     const rig = RIGS[s.set];
     let d = s.d || path(s.p), dAn = '';
@@ -396,6 +401,7 @@ function draw(t) {
     const fill = `url(#w-${name})`;
     const body = `<path d="${blob(c[0], c[1], rr[0], rr[1], sd)}" style="fill:${fill};stroke:none"/><path d="${blob(c[0] + rr[0] * 0.18, c[1] - rr[1] * 0.12, rr[0] * 0.62, rr[1] * 0.6, sd + 101)}" style="fill:${fill};stroke:none" opacity=".7"/>`;
     const breathe = name === 'lamp' && !STILL ? (() => { const g = sample((q) => `${num(1 + 0.05 * fl(q) * glowL(q), 3)} ${num(1 + 0.05 * fl(q) * glowL(q), 3)}`, 8, (v) => v); return at('scale', T, g.v, g.k, 'additive="sum"'); })() : '';
+    if (name === 'lamp' && !STILL) { washes[name] = `<g opacity="${pal.op}">${about(c, breathe, body)}</g>`; continue; }
     washes[name] = STILL ? `<g opacity="${pal.op}">${body}</g>` : `<g opacity="0">${an('opacity', T, `0;0;${pal.op};${pal.op};0;0`, `0;${kt(a)};${kt(b)};${kt(out0)};${kt(out1)};1`, `calcMode="spline" keySplines="${Array(5).fill(SPL).join(';')}"`)}${about(c, at('scale', T, '.9 .9;.9 .9;1 1;1 1;.96 .96;.9 .9', `0;${kt(a)};${kt(b)};${kt(out0)};${kt(out1)};1`) + breathe, body)}</g>`;
   }
   const washDefs = WASH.map(([name, , c, rr, colk]) => `<radialGradient id="w-${name}" gradientUnits="userSpaceOnUse" cx="${c[0]}" cy="${c[1]}" r="${Math.max(...rr) * 1.15}" gradientTransform="translate(${c[0]} ${c[1]}) scale(${num(rr[0] / Math.max(...rr), 3)} ${num(rr[1] / Math.max(...rr), 3)}) translate(${-c[0]} ${-c[1]})"><stop offset="0" stop-color="${pal[colk]}"/><stop offset=".5" stop-color="${pal[colk]}" stop-opacity=".8"/><stop offset=".78" stop-color="${pal[colk]}" stop-opacity=".3"/><stop offset=".92" stop-color="${pal[colk]}" stop-opacity=".1"/><stop offset="1" stop-color="${pal[colk]}" stop-opacity="0"/></radialGradient>`).join('');
@@ -500,7 +506,7 @@ function draw(t) {
   const mNear = layer('motesNear', mote(5, T / 5, 80, 2.6, 0.55));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r(minX)} ${r(minY)} ${VW} ${VH}" width="${Math.round(VW / 2)}" height="${Math.round(VH / 2)}" role="img" aria-labelledby="t d">
 <title id="t">Anzal and Mimi, drawn in ink</title>
-<desc id="d">A hand-drawn film in pen with faint pastel washes. A pen draws an oil lamp and the flame catches. The camera pulls back to a young man seen from behind at a laptop, his cat Mimi on the desk, a mug, a second monitor where code appears as he types, a small home server with blinking lights and a bookshelf with a plant. It drifts left to a framed engraving of a knight riding with a small cat, which draws itself in like a plate being engraved, then down to a football and a pair of boots, a striped scarf on the window latch, and the window with the moon, clouds and a shooting star. The room lives for a moment, then the lines draw back into the lamp.</desc>
+<desc id="d">A hand-drawn film in pen with faint pastel washes. An oil lamp glows low in the dark and its flame catches. The camera pulls back to a young man seen from behind at a laptop, his cat Mimi on the desk, a mug, a second monitor where code appears as he types, a small home server with blinking lights and a bookshelf with a plant. It drifts left to a framed engraving of a knight riding with a small cat, which draws itself in like a plate being engraved, then down to a football and a pair of boots, a striped scarf on the window latch, and the window with the moon, clouds and a shooting star. The room lives for a moment, then the lines draw back into the lamp.</desc>
 <defs><radialGradient id="gl"><stop offset="0" stop-color="${glow}" stop-opacity=".55"/><stop offset=".5" stop-color="${glow}" stop-opacity=".16"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>${washDefs}
 <clipPath id="glass"><rect x="52" y="68" width="194" height="266"/></clipPath><clipPath id="screen"><rect x="1072" y="340" width="122" height="84"/></clipPath>
 </defs>
