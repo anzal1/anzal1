@@ -1,8 +1,8 @@
 {
-  "refreshedAt": "2026-12-06T07:27:31.265Z",
+  "refreshedAt": "2026-12-06T15:20:06.401Z",
   "stale": [],
   "activity": {
-    "total": 92,
+    "total": 104,
     "daily": [
       80,
       12,
@@ -10,13 +10,13 @@
       0,
       0,
       0,
-      0
+      12
     ]
   },
   "github": {
     "followers": 53,
     "repos": 23,
-    "stars": 79,
+    "stars": 86,
     "languages": [
       {
         "name": "JavaScript",
@@ -48,7 +48,7 @@
       },
       {
         "name": "nullhawk",
-        "stars": 19,
+        "stars": 26,
         "lang": "Shell",
         "desc": "Model-agnostic, multi-agent security hunting harness: bug bounty, offens"
       },
@@ -90,8 +90,8 @@
   },
   "site": {
     "status": 200,
-    "ms": 96
+    "ms": 102
   },
-  "streak": 0,
-  "total": 3190
+  "streak": 1,
+  "total": 3202
 }
