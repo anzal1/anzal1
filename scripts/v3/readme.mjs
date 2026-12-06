@@ -27,7 +27,7 @@ const LINKS = [
 ];
 const REPOS = json('data/v3.json').repos;
 
-const HERO_ALT = 'A hand-drawn line scene that draws itself. Anzal works at his laptop late at night with his cat Mimi beside him looking up. When the oil lamp lights, their shadows on the wall become a knight holding a lance and a small cat at his feet. A window shows the moon and stars.';
+const HERO_ALT = desc('hero-line');
 const scenery = `<picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/v3/hero-line-dark-still.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/v3/hero-line-light-still.svg">

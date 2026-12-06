@@ -2,7 +2,7 @@
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/v3/hero-line-dark-still.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/v3/hero-line-light-still.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-line-dark.svg">
-  <img alt="A hand-drawn line scene that draws itself. Anzal works at his laptop late at night with his cat Mimi beside him looking up. When the oil lamp lights, their shadows on the wall become a knight holding a lance and a small cat at his feet. A window shows the moon and stars." src="assets/v3/hero-line-light.svg" width="860">
+  <img alt="A hand-drawn film in pen with faint pastel washes. A pen draws an oil lamp and the flame catches. The camera pulls back to a young man seen from behind at a laptop, his cat Mimi on the desk, a mug, a second monitor where code appears as he types, a small home server with blinking lights and a bookshelf with a plant. It drifts left to a framed engraving of a knight riding with a small cat, which draws itself in like a plate being engraved, then down to a football and a pair of boots, a striped scarf on the window latch, and the window with the moon, clouds and a shooting star. The room lives for a moment, then the lines draw back into the lamp." src="assets/v3/hero-line-light.svg" width="860">
 </picture>
 
 <h3 align="center">Engineer building AI platforms, open source tools, and writing on software.</h3>
