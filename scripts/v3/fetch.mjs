@@ -23,12 +23,28 @@ const EXCLUDE = new Set([
 
 const gh = (path) => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 64 << 20 }));
 
-function repoInfo(full) {
-  const j = gh(`repos/${full}`);
-  return {
-    name: j.name, owner: j.owner.login, stars: j.stargazers_count, forks: j.forks_count,
-    language: j.language, html_url: j.html_url,
-  };
+/** Owners whose public repos are shown in the top list. */
+const OWNERS = [['users', ME], ['orgs', 'halleylabs']];
+const TOP = 6;
+
+/** Most starred public, non-fork, non-archived repos of him and halleylabs. Stars desc, then last push. */
+function topRepos() {
+  const all = [];
+  for (const [kind, who] of OWNERS) {
+    const q = kind === 'users' ? 'type=owner' : 'type=public';
+    const list = JSON.parse(execFileSync('gh', ['api', '--paginate', '--slurp', `${kind}/${who}/repos?${q}&per_page=100`], { encoding: 'utf8', maxBuffer: 64 << 20 })).flat();
+    all.push(...list);
+  }
+  const ok = all.filter((j) => !j.private && !j.fork && !j.archived && !j.disabled && j.full_name.toLowerCase() !== `${ME}/${ME}`);
+  ok.sort((a, b) => b.stargazers_count - a.stargazers_count || Date.parse(b.pushed_at) - Date.parse(a.pushed_at));
+  const top = ok.slice(0, TOP).map((j) => ({
+    owner: j.owner.login, name: j.name, url: j.html_url,
+    description: COPY.repos?.[j.full_name] ?? j.description ?? '',
+    stars: j.stargazers_count, forks: j.forks_count, language: j.language, pushedAt: j.pushed_at,
+  }));
+  // Plate file slug: the repo name, with the owner in front only when two names collide.
+  for (const r of top) r.slug = top.filter((o) => o.name === r.name).length > 1 ? `${r.owner}-${r.name}` : r.name;
+  return top;
 }
 
 /** Every merged PR he authored, paged 100 at a time (the search API caps at 1000). */
@@ -49,8 +65,7 @@ async function avatar(owner) {
   return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`;
 }
 
-const repos = {};
-for (const full of Object.keys(COPY.repos)) repos[full] = repoInfo(full);
+const repos = topRepos();
 
 const counts = new Map();
 for (const pr of mergedPrs()) {
@@ -77,4 +92,4 @@ const data = {
   projects: upstream.length,
 };
 writeFileSync(join(ROOT, 'data', 'v3.json'), JSON.stringify(data, null, 1) + '\n');
-console.log(`v3.json: ${Object.keys(repos).length} repos, ${data.total} merged PRs in ${data.projects} projects`);
+console.log(`v3.json: ${repos.length} repos (${repos.map((r) => `${r.name} ${r.stars}`).join(', ')}), ${data.total} merged PRs in ${data.projects} projects`);

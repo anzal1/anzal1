@@ -1,54 +1,72 @@
 {
- "repos": {
-  "halleylabs/quicky-wiki": {
-   "name": "quicky-wiki",
+ "repos": [
+  {
+   "owner": "anzal1",
+   "name": "panoply",
+   "url": "https://github.com/anzal1/panoply",
+   "description": "Every file tool in one open-source app. PDF, image, video, audio, OCR and ID photos, on your device, offline, with nothing uploaded.",
+   "stars": 31,
+   "forks": 2,
+   "language": "Rust",
+   "pushedAt": "2026-12-01T20:05:01Z",
+   "slug": "panoply"
+  },
+  {
    "owner": "halleylabs",
+   "name": "quicky-wiki",
+   "url": "https://github.com/halleylabs/quicky-wiki",
+   "description": "Documents to a knowledge graph, with confidence per fact.",
    "stars": 24,
    "forks": 4,
    "language": "TypeScript",
-   "html_url": "https://github.com/halleylabs/quicky-wiki"
+   "pushedAt": "2026-10-12T18:04:01Z",
+   "slug": "quicky-wiki"
   },
-  "anzal1/nullhawk": {
-   "name": "nullhawk",
+  {
    "owner": "anzal1",
+   "name": "nullhawk",
+   "url": "https://github.com/anzal1/nullhawk",
+   "description": "Security bug hunting on your own coding agent and models.",
    "stars": 21,
    "forks": 10,
    "language": "Shell",
-   "html_url": "https://github.com/anzal1/nullhawk"
+   "pushedAt": "2026-11-27T19:05:19Z",
+   "slug": "nullhawk"
   },
-  "anzal1/ai-system-design": {
-   "name": "ai-system-design",
+  {
+   "owner": "halleylabs",
+   "name": "faultline",
+   "url": "https://github.com/halleylabs/faultline",
+   "description": "A living architecture map for any codebase, any language, any coding agent. See what every change does to the structure, and stop it crossing the lines you drew.",
+   "stars": 15,
+   "forks": 1,
+   "language": "HTML",
+   "pushedAt": "2026-11-13T13:48:48Z",
+   "slug": "faultline"
+  },
+  {
    "owner": "anzal1",
+   "name": "ai-system-design",
+   "url": "https://github.com/anzal1/ai-system-design",
+   "description": "Production AI handbook covering RAG, agents, evals and cost.",
    "stars": 14,
    "forks": 3,
    "language": "Python",
-   "html_url": "https://github.com/anzal1/ai-system-design"
+   "pushedAt": "2026-09-21T07:34:16Z",
+   "slug": "ai-system-design"
   },
-  "halleylabs/fasthands": {
-   "name": "fasthands",
+  {
    "owner": "halleylabs",
-   "stars": 0,
-   "forks": 0,
-   "language": "TypeScript",
-   "html_url": "https://github.com/halleylabs/fasthands"
-  },
-  "halleylabs/agentreplay": {
-   "name": "agentreplay",
-   "owner": "halleylabs",
-   "stars": 3,
-   "forks": 1,
+   "name": "voila",
+   "url": "https://github.com/halleylabs/voila",
+   "description": "Demos that record themselves — permission-free, on-device, agent-native product demo videos. The recipe travels inside the MP4.",
+   "stars": 7,
+   "forks": 3,
    "language": "JavaScript",
-   "html_url": "https://github.com/halleylabs/agentreplay"
-  },
-  "halleylabs/pact": {
-   "name": "pact",
-   "owner": "halleylabs",
-   "stars": 0,
-   "forks": 0,
-   "language": "Go",
-   "html_url": "https://github.com/halleylabs/pact"
+   "pushedAt": "2026-11-13T13:23:03Z",
+   "slug": "voila"
   }
- },
+ ],
  "upstream": [
   {
    "repo": "google/adk-go",

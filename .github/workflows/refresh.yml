@@ -52,11 +52,29 @@ jobs:
       - name: Redraw the plates
         run: node scripts/plates.mjs
 
+      # v3 profile: live repos, posts and merged PRs, then every plate and the README.
+      # GH_TOKEN is the repo token for the repo list; PROFILE_TOKEN (when set) sees
+      # more of the PR search. ImageMagick ships on ubuntu-latest for the covers.
+      - name: Refresh v3 data
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/v3/fetch.mjs
+          node scripts/v3/posts.mjs
+
+      - name: Redraw v3 plates and README
+        run: |
+          node scripts/v3/cards.mjs
+          node scripts/v3/story.mjs
+          node scripts/v3/activity.mjs
+          node scripts/v3/extras.mjs
+          node scripts/v3/readme.mjs
+
       - name: Commit if anything moved
         run: |
           git config user.name  'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add assets data/contributions.json data/feed.json
+          git add assets README.md data/contributions.json data/feed.json data/v3.json data/v3-posts.json
           if git diff --cached --quiet; then
             echo 'nothing moved since the last refresh'
             exit 0

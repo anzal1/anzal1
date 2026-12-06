@@ -1,8 +1,7 @@
 /**
- * Shared base for the v3 plates: GitHub's own Primer tokens (standard light
- * and dark, @primer/primitives 11.10.0), Mona Sans embedded from
- * data/fonts-mona.json, text measurement from its advance widths, and Octicons
- * (@primer/octicons 19.43.0, MIT) from data/octicons.json.
+ * Shared base for the v3 plates: GitHub's own Primer colours, Mona Sans
+ * (GitHub's face) embedded from data/fonts-mona.json, text measurement from its
+ * advance widths, and Octicons (@primer/octicons 19.43.0, MIT) from data/octicons.json.
  *
  * Every plate is drawn twice, once per theme, from the same function:
  *   for (const t of THEMES) write(`assets/v3/x-${t.name}.svg`, draw(t))
@@ -18,23 +17,34 @@ const read = (f) => JSON.parse(readFileSync(join(ROOT, 'data', f), 'utf8'));
 const MONA = read('fonts-mona.json');
 const ICONS = read('octicons.json');
 
-/** Primer functional tokens, copied verbatim from the published CSS. */
-export const LIGHT = {
-  name: 'light',
-  bg: '#ffffff', bgMuted: '#f6f8fa', fg: '#1f2328', fgMuted: '#59636e',
-  border: '#d1d9e0', borderMuted: '#d1d9e0b3',
-  accent: '#0969da', done: '#8250df', success: '#1a7f37', attention: '#9a6700', severe: '#bc4c00', sponsors: '#bf3989',
-  doneEmphasis: '#8250df', successEmphasis: '#1f883d',
-  contrib: ['#eff2f5', '#aceebb', '#4ac26b', '#2da44e', '#116329'],
-};
-export const DARK = {
-  name: 'dark',
-  bg: '#0d1117', bgMuted: '#151b23', fg: '#f0f6fc', fgMuted: '#9198a1',
-  border: '#3d444d', borderMuted: '#3d444db3',
-  accent: '#4493f8', done: '#ab7df8', success: '#3fb950', attention: '#d29922', severe: '#db6d28', sponsors: '#db61a2',
-  doneEmphasis: '#8957e5', successEmphasis: '#238636',
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, k) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+/** Five steps: ground, midway to copper, copper, midway to the highlight, highlight. */
+const ramp = (ground, copper, top) => [ground, mix(ground, copper, 0.5), copper, mix(copper, top, 0.5), top];
+
+/** Portfolio tokens. New names (base, raise, raise2, line, line2, fg2, fg3, accentDeep, accentSoft, data) mirror the
+ *  site's @theme; the old Primer names stay as aliases so every plate keeps working. */
+function theme(name, c) {
+  return {
+    name, ...c,
+    // aliases used by the plates: cards are `bg` (raise) with a `border` (line) stroke
+    bg: c.raise, bgMuted: c.raise2, fgMuted: c.fg2, border: c.line, borderMuted: c.line + 'b3',
+    done: c.merged, doneEmphasis: c.merged, success: c.data, successEmphasis: c.data,
+    attention: c.accent, severe: c.accentDeep, sponsors: c.accent,
+  };
+}
+export const DARK = theme('dark', {
+  base: '#0d1117', raise: '#0d1117', raise2: '#151b23', line: '#3d444d', line2: '#3d444d',
+  fg: '#f0f6fc', fg2: '#9198a1', fg3: '#7d8590',
+  accent: '#4493f8', accentDeep: '#1f6feb', accentSoft: '#121d2f', data: '#3fb950', merged: '#ab7df8',
   contrib: ['#151b23', '#033a16', '#196c2e', '#2ea043', '#56d364'],
-};
+});
+export const LIGHT = theme('light', {
+  base: '#ffffff', raise: '#ffffff', raise2: '#f6f8fa', line: '#d1d9e0', line2: '#d1d9e0',
+  fg: '#1f2328', fg2: '#59636e', fg3: '#6e7781',
+  accent: '#0969da', accentDeep: '#0550ae', accentSoft: '#ddf4ff', data: '#1a7f37', merged: '#8250df',
+  contrib: ['#eff2f5', '#aceebb', '#4ac26b', '#2da44e', '#116329'],
+});
 export const THEMES = [LIGHT, DARK];
 
 /** GitHub's language colours for the ones these plates show. */
@@ -43,30 +53,40 @@ export const LANG = {
   Rust: '#dea584', Java: '#b07219', Kotlin: '#A97BFF', PHP: '#4F5D95', Shell: '#89e051', HTML: '#e34c26', CSS: '#663399',
 };
 
-/** Type scale, in px, matching github.com: 12 meta, 14 body, 16 title, 20 and 24 display. */
-export const SIZE = { meta: 12, body: 14, title: 16, h3: 20, h2: 24, h1: 32 };
-export const FONT = "'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
-export const RADIUS = 6; // Primer borderRadius-medium, the radius of every card on github.com
+/** Type scale, in px, for plates shown at about 860 px wide. Weights: 400 body, 500 labels, 600 titles. */
+export const SIZE = { meta: 13, label: 13, text: 15, body: 15, emph: 16, title: 18, h3: 20, display: 28, big: 32, h2: 24, h1: 32 };
+export const FONT = "'Mona Sans', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
+export const RADIUS = 6; // GitHub's card radius
 
-/** One <style> block with the weights a plate uses. Embed once per SVG. */
-export function fontCss(weights = [400, 500, 600]) {
-  return weights.map((w) =>
-    `@font-face{font-family:'Mona Sans';font-weight:${w};font-style:normal;src:url(data:font/woff2;base64,${MONA.faces[w]}) format('woff2')}`).join('');
+/** Face keys are weights: 400, 500, 600. Older role names still resolve so nothing breaks:
+ *  display* -> 600/500, text* -> 400/500, mono* -> 500/400. Never italic, never serif, never mono. */
+const COMPAT = { display500: 500, display600: 600, display500i: 500, text400: 400, text500: 500, text400i: 400, mono400: 500, mono500: 500 };
+const key = (f) => { const k = COMPAT[f] ?? Number(f); return MONA.faces[k] ? String(k) : '400'; };
+
+/** Presentation attributes for a face, e.g. fa(600) -> font-family="Mona Sans" font-weight="600". */
+export function fa(face) {
+  return `font-family="${MONA.family}" font-weight="${key(face)}"`;
 }
 
-/** Width in px of `text` at `size` px and `weight`, from Mona Sans advances. */
-export function measure(text, size, weight = 400) {
-  const m = MONA.metrics[String(weight)];
+/** One <style> block for the given faces. Embed once per SVG; svg() picks the faces from the body. */
+export function fontCss(faces = [400]) {
+  return [...new Set(faces.map(key))].map((k) =>
+    `@font-face{font-family:'${MONA.family}';font-weight:${k};font-style:normal;src:url(data:font/woff2;base64,${MONA.faces[k]}) format('woff2')}`).join('');
+}
+
+/** Width in px of `text` at `size` px in `face`, from the face's advances. */
+export function measure(text, size, face = 400) {
+  const m = MONA.metrics[key(face)];
   let w = 0;
   for (const ch of String(text)) w += m[ch] ?? m['n'];
   return w * size;
 }
 
 /** Cut `text` with an ellipsis so it fits `max` px. */
-export function fit(text, size, weight, max) {
-  if (measure(text, size, weight) <= max) return text;
+export function fit(text, size, face, max) {
+  if (measure(text, size, face) <= max) return text;
   let s = String(text);
-  while (s.length > 1 && measure(s + '…', size, weight) > max) s = s.slice(0, -1);
+  while (s.length > 1 && measure(s + '…', size, face) > max) s = s.slice(0, -1);
   return s.trimEnd() + '…';
 }
 
@@ -81,11 +101,14 @@ export function icon(name, x, y, px = 16, fill = 'currentColor') {
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const r = (n) => Math.round(n * 100) / 100;
 
-/** The SVG shell every plate uses: title and desc for screen readers, fonts, a transparent ground. */
-export function svg({ w, h, title, desc, body, weights }) {
+/** The SVG shell every plate uses: title and desc for screen readers, fonts, a transparent ground.
+ *  The embedded faces are the ones the body uses (found from its font-family attributes). */
+export function svg({ w, h, title, desc, body }) {
+  const used = new Set();
+  for (const m of body.matchAll(/font-weight="(\d+)"/g)) used.add(Number(m[1]));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-labelledby="t d" font-family="${FONT}">
 <title id="t">${esc(title)}</title><desc id="d">${esc(desc)}</desc>
-<style>${fontCss(weights)}text{font-feature-settings:'tnum'}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<style>${fontCss([...used])}text{font-feature-settings:'tnum'}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
 ${body}
 </svg>
 `;

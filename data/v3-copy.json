@@ -1,6 +1,5 @@
 {
-  "intro": "Hi, I'm Anzal. I build AI gateways and open source tools.",
-  "now": { "left": "30+ universities", "gateway": "Shared AI gateway", "right": "AI models" },
+  "intro": "",
   "repos": {
     "halleylabs/quicky-wiki": "Documents to a knowledge graph, with confidence per fact.",
     "anzal1/nullhawk": "Security bug hunting on your own coding agent and models.",
@@ -9,6 +8,58 @@
     "halleylabs/agentreplay": "Turns failed AI agent runs into regression tests.",
     "halleylabs/pact": "Cryptographic agent identity where delegated permissions can only narrow."
   },
-  "upstream": { "suffix": "in {m} projects" },
-  "links": { "site": "anzalabidi.dev", "writing": "Writing", "x": "X", "linkedin": "LinkedIn", "email": "Email" }
+  "upstream": {
+    "suffix": "in {m} projects"
+  },
+  "links": {
+    "site": "anzalabidi.dev",
+    "writing": "Writing",
+    "x": "X",
+    "linkedin": "LinkedIn",
+    "email": "Email"
+  },
+  "career": [
+    {
+      "company": "Global University Systems",
+      "role": "Lead Forward Deployed Engineer",
+      "from": "2026-08",
+      "to": "now",
+      "points": [
+        "Leading forward deployed engineering in the Chief AI Officer's team",
+        "Building the platform 30+ universities and business schools build their AI on",
+        "Moving the group from one-off AI pilots to shared, governed services"
+      ]
+    },
+    {
+      "company": "Kenverse",
+      "role": "Senior Software Engineer, Team Lead",
+      "from": "2025-11",
+      "to": "2026-08",
+      "points": [
+        "Led 14 engineers and interns building Kai, a live voice and chat agent platform",
+        "Built a voice runtime with sub-second turns over telephony",
+        "Architected tenancy, RAG, IAM and the SDKs from scratch to live customers"
+      ]
+    },
+    {
+      "company": "Zomato",
+      "role": "SDE-1",
+      "from": "2024-06",
+      "to": "2025-11",
+      "points": [
+        "Owned engineering for Feeding India, from infra to production",
+        "Cut build times in half and built a shared SSG and SSR rendering service",
+        "Contributed to Espresso, Zomato's open source PDF library"
+      ]
+    },
+    {
+      "company": "BEABRAND",
+      "role": "SDE Intern",
+      "from": "2023-02",
+      "to": "2024-06",
+      "points": [
+        "Built an e-commerce marketplace that generates a site for every brand it serves"
+      ]
+    }
+  ]
 }

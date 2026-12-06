@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, THEMES, LANG, SIZE, RADIUS, svg, icon, measure, fit, esc, r, write } from './primer.mjs';
+import { ROOT, THEMES, LANG, SIZE, RADIUS, svg, icon, measure, fit, fa, esc, r, write } from './primer.mjs';
 
 const read = (f) => JSON.parse(readFileSync(join(ROOT, 'data', f), 'utf8'));
 const CONTRIB = read('contributions.json');
@@ -37,14 +37,14 @@ function leveller(values) {
   return (n) => (n <= 0 ? 0 : n <= a ? 1 : n <= b ? 2 : n <= c ? 3 : 4);
 }
 
-const text = (x, y, s, { size = SIZE.meta, weight = 400, fill, anchor } = {}) =>
-  `<text x="${r(x)}" y="${r(y)}" font-size="${size}" font-weight="${weight}" fill="${fill}"${anchor ? ` text-anchor="${anchor}"` : ''}>${esc(s)}</text>`;
+const text = (x, y, s, { size = SIZE.label, face = 500, fill, anchor } = {}) =>
+  `<text x="${r(x)}" y="${r(y)}" font-size="${size}" ${fa(face)} fill="${fill}"${anchor ? ` text-anchor="${anchor}"` : ''}>${esc(s)}</text>`;
 
 /** Plate frame: Primer card plus a header row (icon, title, right-hand meta) over a hairline. */
 function frame(t, h, iconName, title, meta) {
   return `<rect x="0.5" y="0.5" width="${W - 1}" height="${h - 1}" rx="${RADIUS}" fill="${t.bg}" stroke="${t.border}"/>
   ${icon(iconName, PAD, 16, 16, t.fgMuted)}
-  ${text(PAD + 24, 29, title, { size: SIZE.title, weight: 600, fill: t.fg })}
+  ${text(PAD + 26, 31, title, { size: SIZE.h3, face: 600, fill: t.fg })}
   ${meta}
   <line x1="1" y1="48.5" x2="${W - 1}" y2="48.5" stroke="${t.border}"/>`;
 }
@@ -84,14 +84,14 @@ function journey(t) {
   const peakLabel = `Peak: ${num(months[pk].n)} in ${MONTHS[months[pk].m - 1]} ${months[pk].y}`;
   const pkRight = X(pk) + colW - 2;
   const pkTop = BASE - heightOf(months[pk].n);
-  const meta = `<text x="${W - PAD}" y="29" font-size="${SIZE.body}" fill="${t.fgMuted}" text-anchor="end"><tspan font-weight="600" fill="${t.fg}">${num(J.allTime)}</tspan> contributions since ${esc(J.since)}</text>`;
+  const meta = `<text x="${W - PAD}" y="30" font-size="${SIZE.label}" ${fa(500)} fill="${t.fgMuted}" text-anchor="end"><tspan ${fa(600)} font-size="${SIZE.h3}" fill="${t.fg}">${num(J.allTime)}</tspan> contributions since ${esc(J.since)}</text>`;
 
   const body = `${frame(t, H, 'graph', 'Every month on record', meta)}
   ${rules}
   ${cols}
   ${text(Math.min(pkRight, W - PAD), pkTop - 10, peakLabel, { fill: t.fgMuted, anchor: 'end' })}`;
   return svg({
-    w: W, h: H, body, weights: [400, 600],
+    w: W, h: H, body,
     title: `Every month on record since ${J.since}`,
     desc: `${J.allTime} contributions since ${J.since} as monthly columns; peak month ${months[pk].key} with ${months[pk].n}.`,
   });
@@ -164,17 +164,17 @@ function skyline(t) {
   const statRow = stats.map(([ic, label, value], i) => {
     const x = PAD + i * cw;
     return `${icon(ic, x, statsTop + 8, 16, t.fgMuted)}${text(x + 24, statsTop + 21, label, { fill: t.fgMuted })}
-  ${text(x, statsTop + 50, value, { size: SIZE.h3, weight: 600, fill: t.fg })}`;
+  ${text(x, statsTop + 50, value, { size: SIZE.big, face: 600, fill: t.fg })}`;
   }).join('\n  ');
 
-  const refreshed = `<text x="${W - PAD}" y="29" font-size="${SIZE.meta}" fill="${t.fgMuted}" text-anchor="end">Refreshed ${esc(CONTRIB.generated ?? NA)}</text>`;
+  const refreshed = `<text x="${W - PAD}" y="30" font-size="${SIZE.label}" ${fa(500)} fill="${t.fgMuted}" text-anchor="end">Refreshed ${esc(CONTRIB.generated ?? NA)}</text>`;
   const body = `${frame(t, H, 'git-commit', 'A year of contributions', refreshed)}
   ${out}
   ${marks}
   <line x1="1" y1="${r(statsTop - 6)}" x2="${W - 1}" y2="${r(statsTop - 6)}" stroke="${t.border}"/>
   ${statRow}`;
   return svg({
-    w: W, h: H, body, weights: [400, 600],
+    w: W, h: H, body,
     title: 'Contribution skyline: the last twelve months in 3D',
     desc: stats.map(([, l, v]) => `${l.toUpperCase()}: ${v}`).join('. ') + '. Each day is an extruded bar on a dimetric grid; taller means more contributions.',
   });
@@ -212,7 +212,7 @@ function live(t) {
     ],
   ];
 
-  const HEAD = 49, ROWH = 84, CW = W / 4, INNER = CW - 40;
+  const HEAD = 49, ROWH = 92, CW = W / 4, INNER = CW - 40;
   const level = leveller(a?.daily ?? []);
   let grid = '';
   cells.forEach((row, ry) => {
@@ -220,16 +220,16 @@ function live(t) {
     row.forEach((c, i) => {
       const x = i * CW + PAD;
       const dim = stale.has(c.key) ? 0.55 : 1;
-      let s = `<g opacity="${dim}">${icon(c.ic, x, top + 16, 16, t.fgMuted)}${text(x + 24, top + 29, c.label + (dim < 1 ? ' (cached)' : ''), { fill: t.fgMuted })}
-    ${text(x, top + 56, fit(c.value, SIZE.h3, 600, INNER), { size: SIZE.h3, weight: 600, fill: t.fg })}`;
-      if (c.up) s += `<circle cx="${r(x + measure(c.value, SIZE.h3, 600) + 12)}" cy="${top + 49}" r="4" fill="${t.success}"/>`;
-      if (c.sub) s += text(x, top + 74, fit(c.sub, SIZE.meta, 400, INNER), { fill: t.fgMuted });
+      let s = `<g opacity="${dim}">${icon(c.ic, x, top + 17, 16, t.fgMuted)}${text(x + 24, top + 30, c.label + (dim < 1 ? ' (cached)' : ''), { fill: t.fgMuted })}
+    ${text(x, top + 60, fit(c.value, SIZE.display, 600, INNER), { size: SIZE.display, face: 600, fill: t.fg })}`;
+      if (c.up) s += `<circle cx="${r(x + measure(c.value, SIZE.display, 600) + 12)}" cy="${top + 52}" r="4" fill="${t.success}"/>`;
+      if (c.sub) s += text(x, top + 82, fit(c.sub, SIZE.label, 400, INNER), { size: SIZE.label, face: 400, fill: t.fgMuted });
       if (c.spark) {
         const bw = 10, gap = 4, mx = Math.max(1, ...c.spark);
         const x1 = x + INNER - (c.spark.length * (bw + gap) - gap);
         s += c.spark.map((n, k) => {
           const h = n ? Math.max(4, (n / mx) * 24) : 4;
-          return `<rect x="${r(x1 + k * (bw + gap))}" y="${r(top + 60 - h)}" width="${bw}" height="${r(h)}" rx="2" fill="${t.contrib[level(n)]}"/>`;
+          return `<rect x="${r(x1 + k * (bw + gap))}" y="${r(top + 62 - h)}" width="${bw}" height="${r(h)}" rx="2" fill="${t.contrib[level(n)]}"/>`;
         }).join('');
       }
       grid += s + '</g>\n  ';
@@ -249,8 +249,8 @@ function live(t) {
       segs.push(`<rect x="${r(cx)}" y="${barY}" width="${r(w)}" height="8" fill="${color}"/><rect x="${r(cx + w - 2)}" y="${barY}" width="2" height="8" fill="${t.bg}"/>`);
       const name = l.name, pct = `${Math.round((l.count / total) * 100)}%`;
       legend.push(`<circle cx="${r(lx + 4)}" cy="${barY + 28}" r="4" fill="${color}"/>
-  <text x="${r(lx + 14)}" y="${barY + 32}" font-size="${SIZE.meta}" fill="${t.fgMuted}"><tspan font-weight="500" fill="${t.fg}">${esc(name)}</tspan> ${pct}</text>`);
-      lx += 14 + measure(name, SIZE.meta, 500) + 4 + measure(pct, SIZE.meta, 400) + 20;
+  <text x="${r(lx + 14)}" y="${barY + 32}" font-size="${SIZE.label}" ${fa(500)} fill="${t.fgMuted}"><tspan ${fa(500)} fill="${t.fg}">${esc(name)}</tspan> ${pct}</text>`);
+      lx += 14 + measure(name, SIZE.label, 500) + 4 + measure(pct, SIZE.label, 500) + 20;
       cx += w;
     });
     langBlock = `${text(PAD, langTop + 28, `Languages by repo${stale.has('github') ? ' (cached)' : ''}`, { fill: t.fgMuted })}
@@ -258,20 +258,20 @@ function live(t) {
   <g clip-path="url(#lc)">${segs.join('')}</g>
   ${legend.join('\n  ')}`;
   }
-  const H = langTop + 96;
+  const H = langTop + 100;
 
   // Hairlines: three verticals and two row dividers across the grid.
   const lines = [1, 2, 3].map((i) => `<line x1="${i * CW + 0.5}" y1="${HEAD + 8}" x2="${i * CW + 0.5}" y2="${HEAD + 2 * ROWH - 8}" stroke="${t.borderMuted}"/>`).join('')
     + [1, 2].map((i) => `<line x1="1" y1="${HEAD + i * ROWH + 0.5}" x2="${W - 1}" y2="${HEAD + i * ROWH + 0.5}" stroke="${t.border}"/>`).join('');
 
-  const meta = `<text x="${W - PAD}" y="29" font-size="${SIZE.meta}" fill="${t.fgMuted}" text-anchor="end">Refreshed ${esc(fmtTs(FEED.refreshedAt))}</text>`;
+  const meta = `<text x="${W - PAD}" y="30" font-size="${SIZE.label}" ${fa(500)} fill="${t.fgMuted}" text-anchor="end">Refreshed ${esc(fmtTs(FEED.refreshedAt))}</text>`;
   // One slow loop: the header pulse icon breathes.
   const body = `${frame(t, H, 'pulse', 'Live', meta).replace(/(<g transform="translate\(24 16\)[^>]*>)/, '$1<animate attributeName="opacity" values="1;0.45;1" dur="4s" repeatCount="indefinite"/>')}
   ${lines}
   ${grid}${langBlock}`;
   const flat = cells.flat();
   return svg({
-    w: W, h: H, body, weights: [400, 500, 600],
+    w: W, h: H, body,
     title: 'Live dashboard',
     desc: flat.map((x) => `${x.label.toUpperCase()}: ${x.up !== undefined ? (x.up ? 'UP' : x.value) : x.value}`).join('. ') + `. Refreshed ${fmtTs(FEED.refreshedAt)}.`,
   });

@@ -25,14 +25,7 @@ const LINKS = [
   ['linkedin', 'https://www.linkedin.com/in/anzal-husain-abidi-740a40204/'],
   ['email', 'mailto:anzalabidi@gmail.com'],
 ];
-const REPOS = [
-  ['quicky-wiki', 'https://github.com/halleylabs/quicky-wiki'],
-  ['nullhawk', 'https://github.com/anzal1/nullhawk'],
-  ['ai-system-design', 'https://github.com/anzal1/ai-system-design'],
-  ['fasthands', 'https://github.com/halleylabs/fasthands'],
-  ['agentreplay', 'https://github.com/halleylabs/agentreplay'],
-  ['pact', 'https://github.com/halleylabs/pact'],
-];
+const REPOS = json('data/v3.json').repos;
 
 const scenery = `<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/scenery-dark.svg">
@@ -46,11 +39,11 @@ const links = LINKS.map(([n, href]) => {
 
 const repoRows = [];
 for (let i = 0; i < REPOS.length; i += 2) {
-  repoRows.push(REPOS.slice(i, i + 2).map(([n, href]) => linked(href, pic(`repo-${n}`, { width: '49%' }))).join(' '));
+  repoRows.push(REPOS.slice(i, i + 2).map((R) => linked(R.url, pic(`repo-${R.slug}`, { width: '49%', alt: `${R.name}, ${R.stars} stars` }))).join(' '));
 }
 
-const postCards = posts.slice(0, 3).map((p) =>
-  linked(p.url, pic(`post-${p.slug}`, { width: '32%', alt: `${p.title}, ${p.date}` }))).join(' ');
+const postCards = posts.slice(0, 4).map((p) =>
+  linked(p.url, pic(`post-${p.slug}`, { width: '24%', alt: `${p.title}, ${p.date}` }))).join(' ');
 
 const md = `${scenery}
 
@@ -58,9 +51,9 @@ const md = `${scenery}
 
 <p align="center">${links}</p>
 
-${pic('now')}
+### Career
 
-${pic('work')}
+${pic('career')}
 
 ### Open source
 
