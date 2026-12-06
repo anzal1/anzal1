@@ -34,16 +34,20 @@ function theme(name, c) {
   };
 }
 export const DARK = theme('dark', {
-  base: '#0d1117', raise: '#0d1117', raise2: '#151b23', line: '#3d444d', line2: '#3d444d',
-  fg: '#f0f6fc', fg2: '#9198a1', fg3: '#7d8590',
-  accent: '#4493f8', accentDeep: '#1f6feb', accentSoft: '#121d2f', data: '#3fb950', merged: '#ab7df8',
-  contrib: ['#151b23', '#033a16', '#196c2e', '#2ea043', '#56d364'],
+  // Rose Pine (MIT, rosepinetheme.com), cards on GitHub's own dark ground
+  base: '#0d1117', raise: '#191724', raise2: '#1f1d2e', line: '#26233a', line2: '#403d52',
+  fg: '#e0def4', fg2: '#908caa', fg3: '#6e6a86',
+  accent: '#c4a7e7', accentDeep: '#9a7fc4', accentSoft: '#2a273f', data: '#9ccfd8', merged: '#ebbcba',
+  gold: '#f6c177', love: '#eb6f92', pine: '#31748f', foam: '#9ccfd8', iris: '#c4a7e7', rose: '#ebbcba',
+  contrib: ['#1f1d2e', '#21404f', '#31748f', '#5fa3b6', '#9ccfd8'],
 });
 export const LIGHT = theme('light', {
-  base: '#ffffff', raise: '#ffffff', raise2: '#f6f8fa', line: '#d1d9e0', line2: '#d1d9e0',
-  fg: '#1f2328', fg2: '#59636e', fg3: '#6e7781',
-  accent: '#0969da', accentDeep: '#0550ae', accentSoft: '#ddf4ff', data: '#1a7f37', merged: '#8250df',
-  contrib: ['#eff2f5', '#aceebb', '#4ac26b', '#2da44e', '#116329'],
+  // Rose Pine Dawn
+  base: '#ffffff', raise: '#fffaf3', raise2: '#faf4ed', line: '#f2e9e1', line2: '#dfdad9',
+  fg: '#575279', fg2: '#797593', fg3: '#86819a',
+  accent: '#907aa9', accentDeep: '#76608f', accentSoft: '#f2e9e1', data: '#56949f', merged: '#d7827e',
+  gold: '#ea9d34', love: '#b4637a', pine: '#286983', foam: '#56949f', iris: '#907aa9', rose: '#d7827e',
+  contrib: ['#f2e9e1', '#c3dde1', '#7fb2bb', '#56949f', '#286983'],
 });
 export const THEMES = [LIGHT, DARK];
 

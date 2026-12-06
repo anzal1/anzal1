@@ -38,44 +38,28 @@ const links = LINKS.map(([n, href]) => {
 }).join('&nbsp;');
 
 const repoRows = [];
-for (let i = 0; i < REPOS.length; i += 2) {
-  repoRows.push(REPOS.slice(i, i + 2).map((R) => linked(R.url, pic(`repo-${R.slug}`, { width: '49%', alt: `${R.name}, ${R.stars} stars` }))).join(' '));
+for (let i = 0; i < REPOS.length; i += 3) {
+  repoRows.push(`<p align="center">${REPOS.slice(i, i + 3).map((R) => linked(R.url, pic(`repo-${R.slug}`, { width: '32%', alt: `${R.owner}/${R.name}, ${R.stars} stars` }))).join(' ')}</p>`);
 }
 
-const postCards = posts.slice(0, 4).map((p) =>
-  linked(p.url, pic(`post-${p.slug}`, { width: '24%', alt: `${p.title}, ${p.date}` }))).join(' ');
+const postCards = `<p align="center">${posts.slice(0, 3).map((p) =>
+  linked(p.url, pic(`post-${p.slug}`, { width: '32%', alt: `${p.title}, ${p.date}` }))).join(' ')}</p>`;
+
+const intro = copy.intro ? `<h3 align="center">${copy.intro}</h3>\n\n` : '';
 
 const md = `${scenery}
 
-<h3 align="center">${copy.intro}</h3>
-
-<p align="center">${links}</p>
-
-### Career
+${intro}<p align="center">${links}</p>
 
 ${pic('career')}
 
-### Open source
-
-${repoRows.join('\n\n')}
-
-### Upstream
+${repoRows.join('\n')}
 
 ${linked('https://github.com/pulls?q=is%3Apr+author%3Aanzal1+is%3Amerged+is%3Apublic', pic('upstream'))}
 
-### Activity
-
-${pic('journey')}
-
-${pic('skyline')}
-
-${pic('live')}
-
-### Writing
+${pic('pulse')}
 
 ${postCards}
-
-${pic('toolkit')}
 `;
 writeFileSync(join(ROOT, 'README.md'), md);
 console.log(`README.md: ${md.split('\n').length} lines`);

@@ -28,49 +28,69 @@ function wrapLines(text, size, face, max) {
   return out;
 }
 
+/** Wrap to `max` px, at most `cap` lines; the last line ends in an ellipsis at a word boundary when text is cut. */
+function wrapCap(text, size, face, max, cap) {
+  const ls = wrapLines(text, size, face, max);
+  if (ls.length <= cap) return ls;
+  const out = ls.slice(0, cap);
+  const words = out[cap - 1].split(' ');
+  while (words.length > 1 && measure(words.join(' ') + '…', size, face) > max) words.pop();
+  out[cap - 1] = words.join(' ').replace(/[,.;:\s]+$/, '') + '…';
+  return out;
+}
+
 function career(t) {
-  const W = 860, RAIL = 8, X = 40, TX = 58, LH = 22, PGAP = 8, RGAP = 24;
-  const roles = COPY.career;
-  let b = '', y = 4, firstY = 0, lastY = 0;
-  const nodes = [];
-  roles.forEach((R, i) => {
-    const cur = R.to === 'now';
-    const top = y;
-    const cy = top + 14;
-    if (i === 0) firstY = cy;
-    lastY = cy;
-    const period = `${when(R.from)} to ${when(R.to)}`;
-    b += `<text x="${X}" y="${top + 20}" font-size="${SIZE.h3}" ${fa(600)} fill="${t.fg}">${esc(R.company)}</text>`;
-    b += `<text x="${W}" y="${top + 19}" text-anchor="end" font-size="${SIZE.label}" ${fa(500)} fill="${t.fg3}">${esc(period)}</text>`;
-    b += `<text x="${X}" y="${top + 42}" font-size="${SIZE.text}" ${fa(500)} fill="${t.fg2}">${esc(R.role)}</text>`;
-    let by = top + 42 + 28;
-    R.points.forEach((p, k) => {
-      if (k) by += LH + PGAP;
-      const ls = wrapLines(p, SIZE.text, 400, W - TX);
-      ls.forEach((line, j) => {
-        if (j === 0) b += `<rect x="${X}" y="${by - 6}" width="10" height="2" rx="1" fill="${t.accent}"/>`;
-        b += `<text x="${TX}" y="${by}" font-size="${SIZE.text}" ${fa(400)} fill="${t.fg2}">${esc(line)}</text>`;
-        if (j < ls.length - 1) by += LH;
-      });
-    });
-    nodes.push({ cy, cur });
-    y = by + 8;
-    if (i < roles.length - 1) {
-      b += `<line x1="${X}" y1="${y + 12.5}" x2="${W}" y2="${y + 12.5}" stroke="${t.line}"/>`;
-      y += RGAP + 1;
-    }
-  });
-  const H = Math.ceil(y + 4);
-  let rail = '';
-  nodes.forEach((n, i) => { if (i) rail += `<line x1="${RAIL}" y1="${nodes[i - 1].cy + 10}" x2="${RAIL}" y2="${n.cy - 10}" stroke="${t.accent}" stroke-opacity=".55" stroke-width="2"/>`; });
-  for (const n of nodes) {
-    if (n.cur) rail += `<circle cx="${RAIL}" cy="${n.cy}" r="7" fill="${t.accent}" opacity="0"><animate attributeName="r" values="7;12" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".35;0" dur="4s" repeatCount="indefinite"/></circle>`;
-    rail += n.cur
-      ? `<circle cx="${RAIL}" cy="${n.cy}" r="7" fill="${t.accent}"/>`
-      : `<circle cx="${RAIL}" cy="${n.cy}" r="6" fill="none" stroke="${t.accent}" stroke-width="2"/>`;
+  const W = 860, PAD = 8, TRACK_Y = 12, TOP = 32, GUT = 28;
+  const roles = [...COPY.career].reverse(); // oldest on the left
+  const n = roles.length;
+  // columns share the width by what their headings need, so no company or role name has to wrap
+  const need = roles.map((R) => Math.max(measure(R.company, SIZE.emph, 600), measure(R.role, SIZE.label, 500) * 0.8, 150));
+  const sum = need.reduce((a, c) => a + c, 0), spare = W - 2 * PAD - n * GUT;
+  const cw = need.map((v) => spare * v / sum + GUT); // column widths including gutter
+  const edge = cw.reduce((a, c, i) => (a.push(i ? a[i - 1] + cw[i - 1] : PAD), a), []); // column left edges
+  const xs = edge.map((e, i) => e + (i ? GUT / 2 : 0));
+  const tws = cw.map((c) => c - GUT);
+  const cx = (i) => xs[i] + 5;
+  let b = '';
+  // track: past segments in line2, the segment into the current role fades from line2 to accent
+  const gid = `g-${t.name}`;
+  b += `<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${r(cx(n - 2) + 6)}" y1="0" x2="${r(cx(n - 1) - 6)}" y2="0"><stop offset="0" stop-color="${t.line2}"/><stop offset="1" stop-color="${t.accent}"/></linearGradient></defs>`;
+  for (let i = 1; i < n; i++) {
+    const last = i === n - 1;
+    b += `<line x1="${r(cx(i - 1) + 6)}" y1="${TRACK_Y}" x2="${r(cx(i) - 6)}" y2="${TRACK_Y}" stroke="${last ? `url(#${gid})` : t.line2}" stroke-width="2" stroke-linecap="round"/>`;
   }
-  const list = roles.map((R) => `${R.role} at ${R.company}`).join('; ');
-  return svg({ w: W, h: H, body: rail + b, title: 'Career', desc: `Career, newest first: ${list}.` });
+  // header height per column (company lines, role lines), so the points share one top line
+  const headEnd = roles.map((R, i) => 2 + wrapCap(R.company, SIZE.emph, 600, tws[i], 2).length * 20 + wrapCap(R.role, SIZE.label, 500, tws[i], 2).length * 17 + 1);
+  const datesY = TOP + 16 + Math.max(...headEnd), pointsTop = datesY + 24;
+  let H = 0;
+  roles.forEach((R, i) => {
+    const cur = R.to === 'now', x = xs[i];
+    if (cur) {
+      b += `<circle cx="${r(cx(i))}" cy="${TRACK_Y}" r="6" fill="${t.accent}" opacity="0"><animate attributeName="r" values="6;13" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".3;0" dur="4s" repeatCount="indefinite"/></circle>`;
+      b += `<circle cx="${r(cx(i))}" cy="${TRACK_Y}" r="6" fill="${t.accent}"/>`;
+    } else {
+      b += `<circle cx="${r(cx(i))}" cy="${TRACK_Y}" r="5" fill="none" stroke="${t.fg3}" stroke-width="1.5"/>`;
+    }
+    let y = TOP + 16;
+    for (const line of wrapCap(R.company, SIZE.emph, 600, tws[i], 2)) { b += `<text x="${r(x)}" y="${y}" font-size="${SIZE.emph}" ${fa(600)} fill="${t.fg}">${esc(line)}</text>`; y += 20; }
+    y += 2;
+    for (const line of wrapCap(R.role, SIZE.label, 500, tws[i], 2)) { b += `<text x="${r(x)}" y="${y}" font-size="${SIZE.label}" ${fa(500)} fill="${t.fg2}">${esc(line)}</text>`; y += 17; }
+    y += 1;
+    b += `<text x="${r(x)}" y="${y}" font-size="12" ${fa(500)} fill="${t.fg3}">${esc(`${when(R.from)} to ${when(R.to)}`)}</text>`;
+    y = pointsTop;
+    R.points.slice(0, 2).forEach((p, k) => {
+      if (k) y += 8;
+      for (const line of wrapCap(p, SIZE.label, 400, tws[i], 3)) { b += `<text x="${r(x)}" y="${y}" font-size="${SIZE.label}" ${fa(400)} fill="${t.fg2}">${esc(line)}</text>`; y += 18; }
+    });
+    H = Math.max(H, y);
+  });
+  H = Math.ceil(H - 2);
+  for (let i = 1; i < n; i++) {
+    const hx = r(edge[i]);
+    b += `<line x1="${hx}" y1="${TOP}" x2="${hx}" y2="${H}" stroke="${t.line}"/>`;
+  }
+  const list = roles.map((R) => `${R.role} at ${R.company}, ${when(R.from)} to ${when(R.to)}`).join('; ');
+  return svg({ w: W, h: H, body: b, title: 'Career', desc: `Career journey, oldest to newest from left to right: ${list}.` });
 }
 
 /* ---------- link buttons: auto x 32 ---------- */

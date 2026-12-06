@@ -31,72 +31,96 @@ function wrap(text, size, weight, max, lines) {
   return out;
 }
 
-/* ---- pinned repo card ---- */
+/* ---- pinned repo card, 280 x 128 ---- */
+
+const clean = (s) => String(s).replace(/\s+[\u2014\u2013]\s+/g, ', ').replace(/[\u2014\u2013]/g, ', ');
+
+/** Wrap to `lines` lines; when text overflows, the last line ends at a word boundary plus an ellipsis. */
+function wrapWords(text, size, weight, max, lines) {
+  const words = text.split(/\s+/);
+  const out = [];
+  let i = 0;
+  while (out.length < lines && i < words.length) {
+    const last = out.length === lines - 1;
+    let cur = '';
+    while (i < words.length) {
+      const next = cur ? `${cur} ${words[i]}` : words[i];
+      const more = last && i < words.length - 1;
+      if (measure(more ? next + '\u2026' : next, size, weight) <= max) { cur = next; i++; } else break;
+    }
+    if (!cur) { cur = fit(words[i], size, weight, max); i++; }
+    if (last && i < words.length) cur = cur.replace(/[,;:.\s]+$/, '') + '\u2026';
+    out.push(cur);
+  }
+  return out;
+}
 
 function repoCard(t, R) {
-  const blurb = R.description || R.name;
-  const W = 424, H = 128, PAD = 16;
+  const copy = COPY.repos[`${R.owner}/${R.name}`];
+  const blurb = clean(copy || R.description || R.name);
+  const W = 280, H = 128, PAD = 16;
   const title = R.owner === 'anzal1' ? R.name : `${R.owner}/${R.name}`;
-  const lines = wrap(blurb, SIZE.text, 400, W - PAD * 2, 2);
-  let body = `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="${RADIUS}" fill="${t.bg}" stroke="${t.border}"/>`;
-  body += icon('repo', PAD, 17, 16, t.fgMuted);
-  body += `<text x="${PAD + 24}" y="30" font-size="${SIZE.title}" ${fa(600)} fill="${t.accent}">${esc(fit(title, SIZE.title, 600, W - PAD * 2 - 24))}</text>`;
+  const lines = wrapWords(blurb, 13, 400, W - PAD * 2, 2);
+  let body = `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="${RADIUS}" fill="${t.raise}" stroke="${t.line}"/>`;
+  body += `<text x="${PAD}" y="31" font-size="15" ${fa(600)} fill="${t.accent}">${esc(fit(title, 15, 600, W - PAD * 2))}</text>`;
   lines.forEach((l, i) => {
-    body += `<text x="${PAD}" y="${56 + i * 20}" font-size="${SIZE.text}" ${fa(400)} fill="${t.fgMuted}">${esc(l)}</text>`;
+    body += `<text x="${PAD}" y="${55 + i * 18}" font-size="13" ${fa(400)} fill="${t.fg2}">${esc(l)}</text>`;
   });
-  // bottom row: language, stars, forks, all on one centre line
-  const cy = 106, base = cy + 5;
+  const cy = 106, base = cy + 4;
   let x = PAD;
   if (R.language) {
-    body += `<circle cx="${x + 6}" cy="${cy}" r="6" fill="${LANG[R.language] ?? t.fgMuted}"/>`;
-    body += `<text x="${x + 18}" y="${base}" font-size="${SIZE.label}" ${fa(500)} fill="${t.fgMuted}">${esc(R.language)}</text>`;
-    x += 18 + measure(R.language, SIZE.label, 500) + 16;
+    body += `<circle cx="${x + 5}" cy="${cy}" r="5" fill="${LANG[R.language] ?? t.fg2}"/>`;
+    body += `<text x="${x + 16}" y="${base}" font-size="12" ${fa(500)} fill="${t.fg2}">${esc(R.language)}</text>`;
+    x += 16 + measure(R.language, 12, 500) + 14;
   }
   for (const [name, n] of [['star', R.stars], ['repo-forked', R.forks]]) {
-    if (name === 'repo-forked' && !(n > 0)) continue;
-    if (name === 'star' && !(n > 0)) continue;
-    body += icon(name, x, cy - 8, 16, t.fgMuted);
-    body += `<text x="${x + 20}" y="${base}" font-size="${SIZE.label}" ${fa(500)} fill="${t.fgMuted}">${n}</text>`;
-    x += 20 + measure(String(n), SIZE.label, 500) + 16;
+    if (!(n > 0)) continue;
+    body += icon(name, x, cy - 7, 14, t.fg2);
+    body += `<text x="${x + 18}" y="${base}" font-size="12" ${fa(500)} fill="${t.fg2}">${n}</text>`;
+    x += 18 + measure(String(n), 12, 500) + 14;
   }
   const desc = `${title}: ${blurb} ${R.language ? R.language + ', ' : ''}${R.stars} stars, ${R.forks} forks.`;
-  body = `<g style="font-feature-settings:normal">${body}</g>`; // measure() assumes proportional digits
+  body = `<g style="font-feature-settings:normal">${body}</g>`;
   return svg({ w: W, h: H, title: `Repository ${title}`, desc, body });
 }
 
-/* ---- upstream plate ---- */
+/* ---- upstream plate: one row of bubbles, biggest first, sized by merged count ---- */
 
 function upstreamPlate(t) {
-  const W = 860, COLS = 4, GAP = 16, TW = (W - GAP * (COLS - 1)) / COLS, TH = 72, PAD = 16;
-  const list = DATA.upstream;
-  const rows = Math.ceil(list.length / COLS);
-  const top = 44;
-  const H = top + rows * TH + (rows - 1) * GAP + 1;
+  const W = 860, H = 150, SIDE = 24, BASE = 116;
+  const DMIN = 32, DMAX = 72;
+  const list = [...DATA.upstream].sort((a, b) => b.count - a.count);
+  const max = list[0].count;
+  const dia = (u) => (max === 1 ? DMIN : DMIN + (DMAX - DMIN) * (Math.sqrt(u.count) - 1) / (Math.sqrt(max) - 1));
+  const sum = list.reduce((m, u) => m + dia(u), 0);
+  const gap = (W - SIDE * 2 - sum) / (list.length - 1);
   const total = `${DATA.total} merged pull requests`;
   const suffix = COPY.upstream.suffix.replace('{m}', DATA.projects);
-  let body = icon('git-merge', 0, 0, 16, t.done);
-  body += `<text x="24" y="16" font-size="${SIZE.h3}" ${fa(600)} fill="${t.fg}">${esc(total)}</text>`;
-  body += `<text x="${r(24 + measure(total, SIZE.h3, 600) + 10)}" y="16" font-size="${SIZE.text}" ${fa(400)} fill="${t.fgMuted}">${esc(suffix)}</text>`;
+  let body = icon('git-merge', 0, 0, 20, t.merged).replace('translate(0 0)', 'translate(0 1)');
+  body += `<text x="30" y="19" font-size="18" ${fa(600)} fill="${t.fg}">${esc(total)}</text>`;
+  body += `<text x="${r(30 + measure(total, 18, 600) + 10)}" y="19" font-size="15" ${fa(400)} fill="${t.fg2}">${esc(suffix)}</text>`;
+  let x = SIDE;
   list.forEach((u, i) => {
-    const x = (i % COLS) * (TW + GAP), y = top + Math.floor(i / COLS) * (TH + GAP);
-    const cid = `av${i}`;
-    const countW = measure(String(u.count), SIZE.emph, 600);
-    const tx = x + PAD + 32 + 12, right = x + TW - PAD;
-    const inner = right - tx;
-    body += `<a href="${esc(u.url)}">`;
-    body += `<rect x="${x + .5}" y="${y + .5}" width="${TW - 1}" height="${TH - 1}" rx="${RADIUS}" fill="${t.bg}" stroke="${t.border}"/>`;
-    body += `<clipPath id="${cid}"><circle cx="${x + PAD + 16}" cy="${y + 36}" r="16"/></clipPath>`;
-    body += `<image href="${u.avatar}" x="${x + PAD}" y="${y + 20}" width="32" height="32" clip-path="url(#${cid})"/>`;
-    body += `<circle cx="${x + PAD + 16}" cy="${y + 36}" r="16" fill="none" stroke="${t.border}"/>`;
-    body += `<text x="${tx}" y="${y + 29}" font-size="${SIZE.label}" ${fa(500)} fill="${t.fgMuted}">${esc(fit(u.owner + '/', SIZE.label, 500, inner))}</text>`;
-    const cw = 16 + 6 + countW;
-    body += `<text x="${tx}" y="${y + 52}" font-size="${SIZE.emph}" ${fa(600)} fill="${t.fg}">${esc(fit(u.name, SIZE.emph, 600, inner - cw - 8))}</text>`;
-    body += icon('git-merge', right - cw, y + 39, 16, t.done);
-    body += `<text x="${r(right - cw + 22)}" y="${y + 52}" font-size="${SIZE.emph}" ${fa(600)} fill="${t.done}">${u.count}</text>`;
-    body += `</a>`;
+    const d = dia(u), rad = d / 2, cx = x + rad, cy = BASE - rad, id = `av${i}`;
+    const slot = d + gap - 4;
+    body += `<g class="b" style="animation-delay:${-(i * 0.9).toFixed(1)}s;transform-origin:${r(cx)}px ${r(cy)}px"><a href="${esc(u.url)}">`;
+    body += `<clipPath id="${id}"><circle cx="${r(cx)}" cy="${r(cy)}" r="${r(rad - 2)}"/></clipPath>`;
+    body += `<circle cx="${r(cx)}" cy="${r(cy)}" r="${r(rad - 2)}" fill="${t.raise2}"/>`;
+    body += `<image href="${u.avatar}" x="${r(cx - rad + 2)}" y="${r(cy - rad + 2)}" width="${r(d - 4)}" height="${r(d - 4)}" clip-path="url(#${id})"/>`;
+    body += `<circle cx="${r(cx)}" cy="${r(cy)}" r="${r(rad - 1)}" fill="none" stroke="${t.merged}" stroke-width="1.5"/>`;
+    if (u.count > 1) {
+      const label = String(u.count), bw = Math.round(measure(label, 12, 600) + 12), bh = 18;
+      const k = Math.SQRT1_2, bx = cx + rad * k - bw / 2, by = cy + rad * k - bh / 2;
+      body += `<rect x="${r(bx)}" y="${r(by)}" width="${bw}" height="${bh}" rx="9" fill="${t.merged}" stroke="${t.raise}" stroke-width="2"/>`;
+      body += `<text x="${r(bx + bw / 2)}" y="${r(by + 13)}" text-anchor="middle" font-size="12" ${fa(600)} fill="${t.base}">${label}</text>`;
+    }
+    body += `</a></g>`;
+    body += `<text x="${r(cx)}" y="${BASE + 20}" text-anchor="middle" font-size="12" ${fa(500)} fill="${t.fg2}">${esc(fit(u.name, 12, 500, slot))}</text>`;
+    x += d + gap;
   });
-  const desc = `${total} ${suffix}, led by ${list[0].repo} with ${list[0].count}.`;
-  body = `<g style="font-feature-settings:normal">${body}</g>`;
+  const names = list.map((u) => `${u.repo} ${u.count}`).join(', ');
+  const desc = `${total} ${suffix}: ${names}.`;
+  body = `<style>@keyframes b{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}.b{animation:b 6s ease-in-out infinite}</style><g style="font-feature-settings:normal">${body}</g>`;
   return svg({ w: W, h: H, title: 'Merged pull requests in other projects', desc, body });
 }
 
