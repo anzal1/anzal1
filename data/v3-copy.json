@@ -1,12 +1,13 @@
 {
-  "now": { "left": "30+ universities", "gateway": "One AI gateway", "right": "Every model" },
+  "intro": "Hi, I'm Anzal. I build AI gateways and open source tools.",
+  "now": { "left": "30+ universities", "gateway": "Shared AI gateway", "right": "AI models" },
   "repos": {
-    "halleylabs/quicky-wiki": "Turns your documents into a knowledge graph that knows how sure it is.",
-    "anzal1/nullhawk": "A security hunting harness that runs on your own coding agent.",
-    "anzal1/ai-system-design": "A field guide to building AI systems that hold up in production.",
-    "halleylabs/fasthands": "Computer use for any model, with 91% fewer tokens.",
-    "halleylabs/agentreplay": "Turns failed agent runs into regression tests.",
-    "halleylabs/pact": "Signed identity for AI agents."
+    "halleylabs/quicky-wiki": "Documents to a knowledge graph, with confidence per fact.",
+    "anzal1/nullhawk": "Security bug hunting on your own coding agent and models.",
+    "anzal1/ai-system-design": "Production AI handbook covering RAG, agents, evals and cost.",
+    "halleylabs/fasthands": "Computer use for any model using 91% fewer tokens.",
+    "halleylabs/agentreplay": "Turns failed AI agent runs into regression tests.",
+    "halleylabs/pact": "Cryptographic agent identity where delegated permissions can only narrow."
   },
   "upstream": { "suffix": "in {m} projects" },
   "links": { "site": "anzalabidi.dev", "writing": "Writing", "x": "X", "linkedin": "LinkedIn", "email": "Email" }
