@@ -1,0 +1,13 @@
+{
+  "now": { "left": "30+ universities", "gateway": "One AI gateway", "right": "Every model" },
+  "repos": {
+    "halleylabs/quicky-wiki": "Turns your documents into a knowledge graph that knows how sure it is.",
+    "anzal1/nullhawk": "A security hunting harness that runs on your own coding agent.",
+    "anzal1/ai-system-design": "A field guide to building AI systems that hold up in production.",
+    "halleylabs/fasthands": "Computer use for any model, with 91% fewer tokens.",
+    "halleylabs/agentreplay": "Turns failed agent runs into regression tests.",
+    "halleylabs/pact": "Signed identity for AI agents."
+  },
+  "upstream": { "suffix": "in {m} projects" },
+  "links": { "site": "anzalabidi.dev", "writing": "Writing", "x": "X", "linkedin": "LinkedIn", "email": "Email" }
+}
