@@ -1,12 +1,12 @@
 {
-  "intro": "",
+  "intro": "Engineer building AI platforms, open source tools, and writing on software.",
   "repos": {
-    "halleylabs/quicky-wiki": "Documents to a knowledge graph, with confidence per fact.",
-    "anzal1/nullhawk": "Security bug hunting on your own coding agent and models.",
-    "anzal1/ai-system-design": "Production AI handbook covering RAG, agents, evals and cost.",
-    "halleylabs/fasthands": "Computer use for any model using 91% fewer tokens.",
-    "halleylabs/agentreplay": "Turns failed AI agent runs into regression tests.",
-    "halleylabs/pact": "Cryptographic agent identity where delegated permissions can only narrow."
+    "anzal1/panoply": "Every offline file tool in one open source app.",
+    "halleylabs/quicky-wiki": "Turns documents into a confidence-scored knowledge graph.",
+    "anzal1/nullhawk": "Security bug hunting harness for your own agents.",
+    "halleylabs/faultline": "Living architecture map showing what every change touches.",
+    "anzal1/ai-system-design": "Production handbook for RAG, agents, evals, and cost.",
+    "halleylabs/voila": "On-device product demo videos that record themselves."
   },
   "upstream": {
     "suffix": "in {m} projects"
@@ -25,9 +25,8 @@
       "from": "2026-08",
       "to": "now",
       "points": [
-        "Leading forward deployed engineering in the Chief AI Officer's team",
-        "Building the platform 30+ universities and business schools build their AI on",
-        "Moving the group from one-off AI pilots to shared, governed services"
+        "Building the shared AI platform for 30+ universities.",
+        "Moving the group from pilots to governed services."
       ]
     },
     {
@@ -36,9 +35,8 @@
       "from": "2025-11",
       "to": "2026-08",
       "points": [
-        "Led 14 engineers and interns building Kai, a live voice and chat agent platform",
-        "Built a voice runtime with sub-second turns over telephony",
-        "Architected tenancy, RAG, IAM and the SDKs from scratch to live customers"
+        "Led 14 engineers and interns building Kai.",
+        "Built a phone voice runtime with sub-second turns."
       ]
     },
     {
@@ -47,9 +45,8 @@
       "from": "2024-06",
       "to": "2025-11",
       "points": [
-        "Owned engineering for Feeding India, from infra to production",
-        "Cut build times in half and built a shared SSG and SSR rendering service",
-        "Contributed to Espresso, Zomato's open source PDF library"
+        "Owned Feeding India engineering and cut builds 50%.",
+        "Built shared SSR and SSG rendering, contributed to Espresso."
       ]
     },
     {
@@ -58,8 +55,16 @@
       "from": "2023-02",
       "to": "2024-06",
       "points": [
-        "Built an e-commerce marketplace that generates a site for every brand it serves"
+        "Built an e-commerce marketplace generating brand sites automatically."
       ]
     }
-  ]
+  ],
+  "introOptions": [
+    "Software engineer building AI platforms, open source agent tools, and essays.",
+    "Engineer building AI platforms, open source tools, and writing on software.",
+    "Building shared AI platforms by day, open source tools by night.",
+    "Lead engineer working on AI platforms, open source, and technical essays.",
+    "Engineer focused on AI systems, open source developer tools, and writing."
+  ],
+  "source": "Copy by Gemini Neon, 2026-12-06, lightly edited (slash removed)."
 }

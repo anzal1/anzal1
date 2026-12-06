@@ -28,8 +28,8 @@ const LINKS = [
 const REPOS = json('data/v3.json').repos;
 
 const scenery = `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/scenery-dark.svg">
-  <img alt="Animated pixel-art landscape that runs through a full day on a loop. Mimi, a small black cat, sits on the near hill watching the sunset and the moon." src="assets/scenery-light.svg" width="860">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-dark.svg">
+  <img alt="Animated pixel-art lake under layered hills, running through a full day. Mimi, a small black cat, sits on the near hill watching the sky." src="assets/v3/hero-light.svg" width="860">
 </picture>`;
 
 const links = LINKS.map(([n, href]) => {

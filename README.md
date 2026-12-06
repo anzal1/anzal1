@@ -1,7 +1,9 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/scenery-dark.svg">
-  <img alt="Animated pixel-art landscape that runs through a full day on a loop. Mimi, a small black cat, sits on the near hill watching the sunset and the moon." src="assets/scenery-light.svg" width="860">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-dark.svg">
+  <img alt="Animated pixel-art lake under layered hills, running through a full day. Mimi, a small black cat, sits on the near hill watching the sky." src="assets/v3/hero-light.svg" width="860">
 </picture>
+
+<h3 align="center">Engineer building AI platforms, open source tools, and writing on software.</h3>
 
 <p align="center"><a href="https://anzalabidi.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/v3/link-site-dark.svg"><img alt="anzalabidi.dev" src="assets/v3/link-site-light.svg" height="32"></picture></a>&nbsp;<a href="https://anzalabidi.dev/writing/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/v3/link-writing-dark.svg"><img alt="Writing" src="assets/v3/link-writing-light.svg" height="32"></picture></a>&nbsp;<a href="https://x.com/AnzalAbidi"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/v3/link-x-dark.svg"><img alt="X" src="assets/v3/link-x-light.svg" height="32"></picture></a>&nbsp;<a href="https://www.linkedin.com/in/anzal-husain-abidi-740a40204/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/v3/link-linkedin-dark.svg"><img alt="LinkedIn" src="assets/v3/link-linkedin-light.svg" height="32"></picture></a>&nbsp;<a href="mailto:anzalabidi@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/v3/link-email-dark.svg"><img alt="Email" src="assets/v3/link-email-light.svg" height="32"></picture></a></p>
 
