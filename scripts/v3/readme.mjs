@@ -28,8 +28,8 @@ const LINKS = [
 const REPOS = json('data/v3.json').repos;
 
 const scenery = `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-ink-dark.svg">
-  <img alt="Hand-engraved night scene: a full moon over a still lake, its light running across the water. Mimi, a small black cat, sits on a rock under tall pines, watching it." src="assets/v3/hero-ink-light.svg" width="860">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-film-dark.svg">
+  <img alt="Engraved short film. Anzal works late at a desk by an oil lamp while his black cat Mimi steps onto the keyboard. On the wall their shadows are a knight and his cat, and as he scratches her head the shadow knight kneels to stroke the shadow cat. The view then moves through the window to the castle, where the knight and the cat walk the path." src="assets/v3/hero-film-light.svg" width="860">
 </picture>`;
 
 const links = LINKS.map(([n, href]) => {
