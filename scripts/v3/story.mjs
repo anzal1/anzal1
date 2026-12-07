@@ -22,7 +22,7 @@ function wrapLines(text, size, face, max) {
   const out = []; let cur = '';
   for (const w of text.split(/\s+/)) {
     const n = cur ? `${cur} ${w}` : w;
-    if (cur && measure(n, size, face) > max) { out.push(cur); cur = w; } else cur = n;
+    if (cur && measure(n, size, face, { tnum: true }) > max) { out.push(cur); cur = w; } else cur = n;
   }
   if (cur) out.push(cur);
   return out;
@@ -34,7 +34,7 @@ function wrapCap(text, size, face, max, cap) {
   if (ls.length <= cap) return ls;
   const out = ls.slice(0, cap);
   const words = out[cap - 1].split(' ');
-  while (words.length > 1 && measure(words.join(' ') + '…', size, face) > max) words.pop();
+  while (words.length > 1 && measure(words.join(' ') + '…', size, face, { tnum: true }) > max) words.pop();
   out[cap - 1] = words.join(' ').replace(/[,.;:\s]+$/, '') + '…';
   return out;
 }
@@ -59,7 +59,7 @@ function career(t) {
   roles.forEach((R, i) => {
     const cur = R.to === 'now', x0 = CX + PADC, y0 = y + PADC;
     const dur = span(R.from, R.to), dates = `${when(R.from)} to ${when(R.to)}`;
-    const durW = measure(dur, 12, 500) + 20;
+    const durW = measure(dur, 12, 500, { tnum: true }) + 20;
     const about = wrapLines(R.about, 14, 400, inner);
     const pts = R.points.slice(0, 2).map((p) => wrapLines(p, 14, 400, inner - 24));
     let b = '';
@@ -162,7 +162,7 @@ function careerTier(t, tier, H, roles) {
       badge(36, y0); tx = x0 + 36 + 12;
       cards += T(tx, y0 + 14, PX.title, 600, t.fg, R.company);
       cards += T(tx, y0 + 32, PX.body, 500, t.fg2, R.role);
-      const durW = measure(dur, PX.meta, 500) + 16;
+      const durW = measure(dur, PX.meta, 500, { tnum: true }) + 16;
       cards += T(xr, y0 + 12, PX.meta, 500, cur ? t.accent : t.fg3, dates, 'text-anchor="end"');
       cards += `<rect x="${r(xr - durW + 0.5)}" y="${r(y0 + 19.5)}" width="${r(durW - 1)}" height="18" rx="9" fill="${t.raise2}" stroke="${t.line}"/>`;
       cards += T(xr - durW / 2, y0 + 32.6, PX.meta, 500, t.fg2, dur, 'text-anchor="middle"');

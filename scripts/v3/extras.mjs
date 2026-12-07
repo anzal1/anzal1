@@ -23,7 +23,7 @@ function wrap(text, size, weight, max, maxLines) {
     let cur = '';
     while (i < words.length) {
       const next = cur ? `${cur} ${words[i]}` : words[i];
-      if (measure(last && i < words.length - 1 ? next + '\u2026' : next, size, weight) <= max) { cur = next; i++; } else break;
+      if (measure(last && i < words.length - 1 ? next + '\u2026' : next, size, weight, { tnum: true }) <= max) { cur = next; i++; } else break;
     }
     if (!cur) { cur = fit(words[i], size, weight, max); i++; }
     if (last && i < words.length) cur = cur.replace(/[,;:.\s]+$/, '') + '\u2026';

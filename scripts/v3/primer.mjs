@@ -149,11 +149,13 @@ export function tierCss(list) {
   return `<style>${css}</style>`;
 }
 
-/** Width in px of `text` at `size` px in `face`, from the face's advances. */
-export function measure(text, size, face = 400) {
+/** Width in px of `text` at `size` px in `face`, from the face's advances. Pass `{ tnum: true }` for text
+ *  drawn with tabular figures (the svg() default): every digit then takes the width of a 0, so a 1 no longer
+ *  measures narrower than it draws. */
+export function measure(text, size, face = 400, { tnum = false } = {}) {
   const m = MONA.metrics[key(face)];
   let w = 0;
-  for (const ch of String(text)) w += m[ch] ?? m['n'];
+  for (const ch of String(text)) w += (tnum && ch >= '0' && ch <= '9' ? m['0'] : m[ch]) ?? m['n'];
   return w * size;
 }
 

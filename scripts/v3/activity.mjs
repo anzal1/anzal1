@@ -70,16 +70,16 @@ function narrow(t, bbox, total, tallest) {
     const pad = tr.layout === 'M' ? (tr.name === 'M2' ? 20 : 16) : tr.layout === 'S' ? 12 : 10;
     const inner = Wp - 2 * pad;
     // headline: the total, then the suffix at the largest size that fits
-    const tw = measure(total, PX.display, 600);
+    const tw = measure(total, PX.display, 600, { tnum: true });
     const sufs = ['contributions in the last year', 'contributions last year', 'contributions'];
     let suf = sufs[2], sp = PX.body;
     for (const [s, p] of [[sufs[0], PX.title], [sufs[0], PX.body], [sufs[1], PX.body], [sufs[2], PX.body]]) {
-      if (tw + 6 + measure(s, p, 400) <= inner) { suf = s; sp = p; break; }
+      if (tw + 6 + measure(s, p, 400, { tnum: true }) <= inner) { suf = s; sp = p; break; }
     }
     const base = pad + 17;
     let out = T(pad, base, total, { px: PX.display, face: 600 }) + T(pad + tw + 6, base, suf, { px: sp, fill: t.fg2 });
     const pair = (x, y, label, value, anchor = 'start', vpx = PX.meta) => {
-      const lw = measure(label + ' ', vpx, 400), vw = measure(value, vpx, 600);
+      const lw = measure(label + ' ', vpx, 400, { tnum: true }), vw = measure(value, vpx, 600, { tnum: true });
       const x0 = anchor === 'start' ? x : anchor === 'end' ? x - lw - vw : x - (lw + vw) / 2;
       return T(x0, y, label, { px: vpx, fill: t.fg2 }) + T(x0 + lw, y, value, { px: vpx, face: 600 });
     };
@@ -101,7 +101,7 @@ function narrow(t, bbox, total, tallest) {
       out += place(pad, 40, inner, 56);
       const y = Hp - pad;
       const items = [['All time', num(J.allTime)], ['Streak', `${CONTRIB.longest} days`], ['Best day', best]];
-      const wd = items.map(([l, v]) => measure(l + ' ', PX.meta, 400) + measure(v, PX.meta, 600));
+      const wd = items.map(([l, v]) => measure(l + ' ', PX.meta, 400, { tnum: true }) + measure(v, PX.meta, 600, { tnum: true }));
       const col = inner / 3;
       if (wd.every((w) => w + 16 <= col)) items.forEach(([l, v], k) => { out += pair(pad + k * col, y, l, v); });
       else out += pair(pad, y, 'All time', num(J.allTime)) + pair(Wp - pad, y, 'Longest streak', `${CONTRIB.longest} days`, 'end');
@@ -186,7 +186,7 @@ function pulse(t) {
   // ---- leader to the tallest tower
   const lblY = 62;
   const bestLbl = `Best day, ${num(BEST.n)} on ${shortDate(BEST.date)}`;
-  const bw = measure(bestLbl, SIZE.label, 500);
+  const bw = measure(bestLbl, SIZE.label, 500, { tnum: true });
   const lx = Math.min(Math.max(tallest.x, 32 + bw / 2), W - 32 - bw / 2);
   const leader = `<line x1="${r(tallest.x)}" y1="${r(tallest.y)}" x2="${r(tallest.x)}" y2="${lblY + 7}" stroke="${t.fg3}" stroke-width="1"/>
   <circle cx="${r(tallest.x)}" cy="${r(tallest.y)}" r="3" fill="${t.fg}" stroke="${t.raise}" stroke-width="1.5"/>
@@ -194,7 +194,7 @@ function pulse(t) {
 
   // ---- title and legend
   const total = num(CONTRIB.total);
-  const tw = measure(total, 24, 600);
+  const tw = measure(total, 24, 600, { tnum: true });
   const title = `${text(32, 40, total, { size: 24, face: 600, fill: t.fg })}
   ${text(32 + tw + 7, 40, 'contributions in the last year', { size: 15, face: 400, fill: t.fg2 })}`;
   const SWATCH = 11, GAP = 3;
