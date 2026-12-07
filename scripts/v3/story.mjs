@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, THEMES, SIZE, RADIUS, svg, icon, measure, fit, fa, esc, r, write } from './primer.mjs';
+import { ROOT, THEMES, SIZE, RADIUS, PX, WIDE, tiersFor, tierCss, svg, icon, measure, fit, fa, esc, r, write } from './primer.mjs';
 
 const COPY = JSON.parse(readFileSync(join(ROOT, 'data', 'v3-copy.json'), 'utf8'));
 const MARKS = JSON.parse(readFileSync(join(ROOT, 'data', 'simple-icons.json'), 'utf8')).icons;
@@ -114,7 +114,99 @@ function career(t) {
     rail += `<line x1="${RX + 8}" y1="${nd.cy}" x2="${CX}" y2="${nd.cy}" stroke="${t.line2}" stroke-width="1.5"/>`;
   });
   const list = roles.map((R) => `${R.role} at ${R.company}, ${when(R.from)} to ${when(R.to)}`).join('; ');
-  return svg({ w: W, h: H, body: `<defs>${defs}</defs>${rail}${cards}`, title: 'Career', desc: `Career timeline, newest first from top to bottom: ${list}.` });
+  // narrower tiers: same roles, same height, type on the shared px scale
+  let tdefs = '', tbody = '';
+  for (const tier of tiersFor(W, WIDE).slice(1)) {
+    const o = careerTier(t, tier, H, roles);
+    tdefs += o.defs; tbody += `<g class="t-${tier.name}"><g transform="scale(${tier.k})">${o.body}</g></g>`;
+  }
+  return svg({ w: W, h: H, body: `${tierCss(WIDE)}<defs>${defs}${tdefs}</defs><g class="t-L">${rail}${cards}</g>${tbody}`, title: 'Career', desc: `Career timeline, newest first from top to bottom: ${list}.` });
+}
+
+/** One narrower career tier, drawn in rendered px (the caller scales by tier.k). Four equal cards fill the
+ *  full height; each card's content is centred in it. XS: three lines. S: badge, three lines with duration.
+ *  M: badge, dates and duration, one result line, tags. */
+function careerTier(t, tier, H, roles) {
+  const N = tier.layout, Wp = 860 / tier.k, Hp = H / tier.k;
+  const C = { M: { rx: 14, cx: 34, top: 4, gap: 10, rad: 6, pad: 14 }, S: { rx: 11, cx: 28, top: 4, gap: 8, rad: 6, pad: 12 }, XS: { rx: 8, cx: 22, top: 3, gap: 8, rad: 5, pad: 10 } }[N];
+  const cw = Wp - 2 - C.cx, ch = (Hp - 2 * C.top - 3 * C.gap) / 4;
+  const gid = `g-${t.name}-${tier.name}`;
+  let defs = '', cards = '', rail = '';
+  const T = (x, y, size, face, fill, text, extra = '') => `<text x="${r(x)}" y="${r(y)}" font-size="${size}" ${fa(face)} fill="${fill}" ${extra}>${esc(text)}</text>`;
+  const nodes = [];
+  roles.forEach((R, i) => {
+    const cur = R.to === 'now', y = C.top + i * (ch + C.gap), x0 = C.cx + C.pad, xr = C.cx + cw - C.pad;
+    const dur = span(R.from, R.to), dates = `${when(R.from)} to ${when(R.to)}`;
+    const tint = cur ? t.accent : t.fg3;
+    const id = `c${i}-${t.name}-${tier.name}`;
+    defs += `<clipPath id="${id}"><rect x="${C.cx}" y="${r(y)}" width="${r(cw)}" height="${r(ch)}" rx="${C.rad}"/></clipPath>`;
+    cards += `<rect x="${C.cx + 0.5}" y="${r(y + 0.5)}" width="${r(cw - 1)}" height="${r(ch - 1)}" rx="${C.rad}" fill="${t.raise}" stroke="${t.line}"/>`;
+    if (cur) cards += `<rect x="${C.cx}" y="${r(y)}" width="2" height="${r(ch)}" fill="${t.accent}" clip-path="url(#${id})"/>`;
+    let cy, tx = x0;
+    const badge = (size, by) => {
+      const f = initials(R.company).length > 2 ? 12 : 13;
+      cards += `<rect x="${x0}" y="${r(by)}" width="${size}" height="${size}" rx="${size > 32 ? 9 : 8}" fill="${tint}" fill-opacity="${cur ? 0.18 : 0.14}" stroke="${tint}" stroke-opacity=".35"/>`;
+      cards += T(x0 + size / 2, by + size / 2 + f * 0.36, f, 600, cur ? t.accent : t.fg2, initials(R.company), 'text-anchor="middle"');
+    };
+    if (N === 'M') {
+      // stack: header 36, about (up to 2 lines), result lines, tags; richest set that leaves 10 px padding, centred
+      const aw = xr - x0, aboutL = wrapCap(R.about, PX.body, 400, aw, 2);
+      const plan = (nAbout, nRes) => {
+        let c = 36; const o = { ab: [], res: [] };
+        if (nAbout) { c += 8; o.ab = nAbout; o.abY = c + 11; c += 16 * nAbout.length; }
+        for (let i = 0; i < nRes; i++) { c += 6; o.res.push(c + 14); c += 20; }
+        c += 8; o.gy = c; o.bh = c + 21; return o;
+      };
+      let pl = [plan(aboutL, 2), plan(aboutL, 1), plan(null, 1)].find((o) => o.bh <= ch - 20) ?? plan(null, 1);
+      const y0 = y + (ch - pl.bh) / 2;
+      badge(36, y0); tx = x0 + 36 + 12;
+      cards += T(tx, y0 + 14, PX.title, 600, t.fg, R.company);
+      cards += T(tx, y0 + 32, PX.body, 500, t.fg2, R.role);
+      const durW = measure(dur, PX.meta, 500) + 16;
+      cards += T(xr, y0 + 12, PX.meta, 500, cur ? t.accent : t.fg3, dates, 'text-anchor="end"');
+      cards += `<rect x="${r(xr - durW + 0.5)}" y="${r(y0 + 19.5)}" width="${r(durW - 1)}" height="18" rx="9" fill="${t.raise2}" stroke="${t.line}"/>`;
+      cards += T(xr - durW / 2, y0 + 32.6, PX.meta, 500, t.fg2, dur, 'text-anchor="middle"');
+      pl.ab.forEach((l, i) => { cards += T(x0, y0 + pl.abY + i * 16, PX.body, 400, t.fg2, l); });
+      pl.res.forEach((py0, i) => {
+        const py = y0 + py0;
+        cards += icon('check-circle-fill', x0, py - 11.5, 14, t.accent);
+        cards += T(x0 + 22, py, PX.body, 400, t.fg, wrapCap(R.points[i], PX.body, 400, xr - x0 - 22, 1)[0]);
+      });
+      let gx = x0; const gy = y0 + pl.gy;
+      for (const g of R.tags.slice(0, 4)) {
+        const pw = measure(g, PX.meta, 500) + 20;
+        if (gx + pw > xr + 0.5) break;
+        cards += `<rect x="${r(gx + 0.5)}" y="${r(gy + 0.5)}" width="${r(pw - 1)}" height="21" rx="10.5" fill="${t.raise2}" stroke="${t.line}"/>`;
+        cards += T(gx + pw / 2, gy + 14.8, PX.meta, 500, t.fg2, g, 'text-anchor="middle"');
+        gx += pw + 6;
+      }
+      cy = y0 + 18;
+    } else {
+      // three lines centred: cap top of line 1 to descender of line 3
+      const lh = [0, 18, 35], bh = 10.5 + 35 + 3, b1 = y + (ch - bh) / 2 + 10.5;
+      if (N === 'S') { badge(36, y + (ch - 36) / 2); tx = x0 + 36 + 12; }
+      const mw = xr - tx;
+      cards += T(tx, b1, PX.title, 600, t.fg, fit(R.company, PX.title, 600, mw));
+      cards += T(tx, b1 + lh[1], PX.body, 500, t.fg2, fit(R.role, PX.body, 500, mw));
+      cards += T(tx, b1 + lh[2], PX.meta, 500, cur ? t.accent : t.fg3, N === 'S' ? `${dates}  ·  ${dur}` : dates);
+      cy = y + ch / 2;
+    }
+    nodes.push({ cy, cur });
+  });
+  const nr = N === 'M' ? 6 : 5;
+  defs += `<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${r(nodes[0].cy - nr - 1)}"><stop offset="0" stop-color="${t.line2}" stop-opacity="0"/><stop offset="1" stop-color="${t.accent}"/></linearGradient>`;
+  rail += `<line x1="${C.rx}" y1="0" x2="${C.rx}" y2="${r(nodes[0].cy - nr - 1)}" stroke="url(#${gid})" stroke-width="1.5"/>`;
+  nodes.forEach((nd, i) => {
+    if (i) rail += `<line x1="${C.rx}" y1="${r(nodes[i - 1].cy + nr + 1)}" x2="${C.rx}" y2="${r(nd.cy - nr - 1)}" stroke="${t.line2}" stroke-width="1.5"/>`;
+  });
+  nodes.forEach((nd) => {
+    if (nd.cur) {
+      rail += `<circle cx="${C.rx}" cy="${r(nd.cy)}" r="${nr}" fill="${t.accent}" opacity="0"><animate attributeName="r" values="${nr};${nr * 2.2}" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".3;0" dur="4s" repeatCount="indefinite"/></circle>`;
+      rail += `<circle cx="${C.rx}" cy="${r(nd.cy)}" r="${nr}" fill="${t.accent}"/>`;
+    } else rail += `<circle cx="${C.rx}" cy="${r(nd.cy)}" r="${nr - 1}" fill="${t.base}" stroke="${t.fg3}" stroke-width="1.5"/>`;
+    rail += `<line x1="${C.rx + nr + 2}" y1="${r(nd.cy)}" x2="${C.cx}" y2="${r(nd.cy)}" stroke="${t.line2}" stroke-width="1.25"/>`;
+  });
+  return { defs, body: rail + cards };
 }
 
 /* ---------- link buttons: auto x 32 ---------- */

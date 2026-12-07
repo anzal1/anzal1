@@ -112,6 +112,43 @@ export function fontCss(faces = [400], text = null) {
     `@font-face{font-family:'${MONA.family}';font-weight:${k};font-style:normal;src:url(data:font/woff2;base64,${src[k]}) format('woff2')}`).join('');
 }
 
+/* ---- responsive tiers ----
+ * GitHub scales every plate to its column, so an 860-wide plate is drawn 293 px wide on a phone and
+ * its 14-unit text lands at under 5 px. Each plate therefore carries one layout per range of rendered
+ * width and switches between them with media queries inside the SVG: in an <img>, those see the width
+ * the image is drawn at (Chrome, Safari and Firefox alike), whatever GitHub does around it.
+ *
+ * The widest tier is the desktop layout, drawn in plain units. Every narrower tier sets its type in units
+ * that land on the shared PX scale at that tier's narrowest width (`at`), so text never drops below it.
+ * Spacing in narrow tiers follows a 4 px grid, converted the same way: tier.u(px).
+ */
+export const PX = { meta: 12, body: 13, title: 15, display: 22, gap: 4 };
+/** Rendered-width tiers for the 860-wide plates (README column: 278 to 846 px). */
+export const WIDE = [{ name: 'L', min: 700 }, { name: 'M2', min: 590, as: 'M' }, { name: 'M', min: 480 }, { name: 'S', min: 360 }, { name: 'XS', min: 0, at: 276 }];
+/** Rendered-width tiers for the 280-wide tiles that sit three to a row (89 to 271 px). */
+export const TILE = [{ name: 'L', min: 240 }, { name: 'M2', min: 188, as: 'M' }, { name: 'M', min: 160 }, { name: 'S', min: 115 }, { name: 'XS', min: 0, at: 88 }];
+
+/** The tiers for a plate `W` units wide: each gets `k` (units per rendered px), `u(px)` (px to units) and
+ *  `layout`, the layout it draws. M2 draws the M layout again, anchored at the 1024 px screen's column
+ *  (590 px, tiles 188 px), so text there is no larger than on desktop. `name` is the CSS class and id part. */
+export function tiersFor(W, list) {
+  return list.map((t, i) => {
+    const k = i === 0 ? 1 : W / (t.at ?? t.min);
+    return { ...t, layout: t.as ?? t.name, max: i ? list[i - 1].min : Infinity, k, u: (px) => Math.round(px * k * 100) / 100 };
+  });
+}
+
+/** CSS that shows exactly one tier group (class t-<name>) for the rendered width. Widest shows by default. */
+export function tierCss(list) {
+  const all = list.map((t) => `.t-${t.name}`);
+  let css = `${all.slice(1).join(',')}{display:none}`;
+  list.forEach((t, i) => {
+    if (!i) return;
+    css += `@media (max-width:${list[i - 1].min - 0.02}px){${all.filter((_, j) => j !== i).join(',')}{display:none}.t-${t.name}{display:inline}}`;
+  });
+  return `<style>${css}</style>`;
+}
+
 /** Width in px of `text` at `size` px in `face`, from the face's advances. */
 export function measure(text, size, face = 400) {
   const m = MONA.metrics[key(face)];
