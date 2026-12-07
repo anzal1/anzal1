@@ -301,18 +301,37 @@ function sample(f, hz, fmt) {
   for (let i = 0; i <= N; i++) { v.push(fmt(f(i * T / N))); k.push(num(i / N, 4)); }
   return { v: v.join(';'), k: k.join(';') };
 }
+/** sample(), then drop every keyframe the straight line between its neighbours already lands
+ *  within `tol` of (each number in the formatted value, compared as written). Holds collapse to
+ *  two keyframes and smooth stretches to a few, so the file shrinks and the motion does not change. */
+function sampleS(f, hz, fmt, tol) {
+  const N = Math.round(T * hz), out = [], vec = [];
+  for (let i = 0; i <= N; i++) { const s = String(fmt(f(i * T / N))); out.push(s); vec.push(s.split(/[\s,]+/).map(Number)); }
+  const keep = new Set([0, N]);
+  const split = (a, b) => {
+    let worst = 1, wi = -1;
+    for (let i = a + 1; i < b; i++) {
+      const u = (i - a) / (b - a);
+      for (let d = 0; d < vec[i].length; d++) { const e = Math.abs(vec[i][d] - (vec[a][d] + (vec[b][d] - vec[a][d]) * u)) / tol; if (e > worst) { worst = e; wi = i; } }
+    }
+    if (wi >= 0) { keep.add(wi); split(a, wi); split(wi, b); }
+  };
+  split(0, N);
+  const idx = [...keep].sort((x, y) => x - y);
+  return { v: idx.map((i) => out[i]).join(';'), k: idx.map((i) => num(i / N, 4)).join(';') };
+}
 /** A depth layer: translate, scale, then the drawing offset, sampled from the camera. */
 function layer(name, inner, z = ZS[name]) {
   if (STILL) return `<g id="${name}">${inner}</g>`;
-  const a = sample((t) => xf(z, t), 12, (o) => `${num(o.tx, 1)} ${num(o.ty, 1)}`), b = sample((t) => xf(z, t), 12, (o) => `${num(o.k, 4)}`);
+  const a = sampleS((t) => xf(z, t), 12, (o) => `${num(o.tx, 1)} ${num(o.ty, 1)}`, 0.15), b = sampleS((t) => xf(z, t), 12, (o) => `${num(o.k, 4)}`, 0.00015);
   return `<g id="${name}">${at('translate', T, a.v, a.k)}<g>${at('scale', T, b.v, b.k)}<g transform="translate(${r(-CW[0])} ${r(-CW[1])})">${inner}</g></g></g>`;
 }
 /** A plane behind the wall, drawn inside the wall layer, with the extra parallax the pinhole gives it. */
 function relPlane(z, inner) {
   if (STILL) return inner;
   const zw = ZS.wall;
-  const a = sample((q) => { const s = xf(z, q), w = xf(zw, q); return `${num(CW[0] + (s.tx - w.tx) / w.k, 2)} ${num(CW[1] + (s.ty - w.ty) / w.k, 2)}`; }, 12, (v) => v);
-  const c = sample((q) => `${num(xf(z, q).k / xf(zw, q).k, 4)}`, 16, (v) => v);
+  const a = sampleS((q) => { const s = xf(z, q), w = xf(zw, q); return `${num(CW[0] + (s.tx - w.tx) / w.k, 2)} ${num(CW[1] + (s.ty - w.ty) / w.k, 2)}`; }, 12, (v) => v, 0.1);
+  const c = sampleS((q) => `${num(xf(z, q).k / xf(zw, q).k, 4)}`, 16, (v) => v, 0.00015);
   return `<g>${at('translate', T, a.v, a.k)}<g>${at('scale', T, c.v, c.k)}<g transform="translate(${r(-CW[0])} ${r(-CW[1])})">${inner}</g></g></g>`;
 }
 /** Rotate/scale about a pivot: translate(p) <anim> translate(-p). */
@@ -382,13 +401,13 @@ function draw(t) {
     let d = s.d || path(s.p), dAn = '';
     if (rig) {
       const vals = rig.d[rig.S.findIndex((q) => q.id === s.id)];
-      d = vals[0]; dAn = an('d', T, vals.join(';'), rig.T.map((q) => kt(q)).join(';'), 'calcMode="linear"');
+      d = vals[0]; dAn = an('d', T, vals.join(';'), rig.T.map((q) => kt(q)).join(';'));
     }
     const once = s.set === 'flame' || s.set.startsWith('cloud');
     const hide = s.set === 'flame' ? FLAME_OUT : s.set.startsWith('cloud') ? CLOUDS[s.set].out : r1;
     const offVals = once ? '1.05;1.05;0;0' : '1.05;1.05;0;0;-1.05;-1.05';
     const offKeys = once ? `0;${kt(a)};${kt(b)};1` : `0;${kt(a)};${kt(b)};${kt(r0)};${kt(r1)};1`;
-    return `<path d="${d}" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="${STILL ? 0 : 1.05}"${STILL ? '' : ' opacity="0"'}${cls}>${an('stroke-dashoffset', T, offVals, offKeys, 'calcMode="linear"')}${an('opacity', T, '0;1;0', `0;${kt(a)};${kt(hide)}`, 'calcMode="discrete"')}${dAn}</path>`;
+    return `<path d="${d}" pathLength="1" stroke-dasharray="1 1.1" stroke-dashoffset="${STILL ? 0 : 1.05}"${STILL ? '' : ' opacity="0"'}${cls}>${an('stroke-dashoffset', T, offVals, offKeys)}${an('opacity', T, '0;1;0', `0;${kt(a)};${kt(hide)}`, 'calcMode="discrete"')}${dAn}</path>`;
   };
   const group = (...sets) => SCHED.filter((x) => sets.includes(x.s.set)).map((x) => pathOf(x)).join('');
   /** visible from a to hide, discrete, for overlays tied to a part */
@@ -414,7 +433,7 @@ function draw(t) {
   const cloudEl = (name) => {
     if (STILL) return '';
     const C = CLOUDS[name], x = SCHED.find((q) => q.s.set === name);
-    const fill = `<path d="${CLOUD_D}" style="fill:${t.base};stroke:none" opacity="0">${an('opacity', T, '0;0;1;1;0;0', `0;${kt(x.a)};${kt(x.b)};${kt(C.out - 0.05)};${kt(C.out)};1`, 'calcMode="linear"')}</path>`;
+    const fill = `<path d="${CLOUD_D}" style="fill:${t.base};stroke:none" opacity="0">${an('opacity', T, '0;0;1;1;0;0', `0;${kt(x.a)};${kt(x.b)};${kt(C.out - 0.05)};${kt(C.out)};1`)}</path>`;
     return `<g transform="translate(${C.b[0]} ${C.b[1]}) scale(${C.sc})"><g>${at('translate', T, `0 0;0 0;${C.tx / C.sc} 0;${C.tx / C.sc} 0`, `0;${kt(C.d0)};${kt(C.d1)};1`)}${fill}${pathOf(x)}</g></g>`;
   };
   const sky = STILL ? skyStars : `<g clip-path="url(#glass)">${relPlane(ZS.sky, skyStars)}</g>`;
@@ -435,7 +454,7 @@ function draw(t) {
   const leds = LEDS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2.6" class="led" opacity="1">${an('opacity', T / 10, pat[i], '0;.18;.36;.55;.74;1', 'calcMode="discrete"')}</circle><circle cx="${x}" cy="${y}" r="3.4" class="ring"/>`).join('');
   const sh = span(['shelf']);
   const [ox0, oy0, ox1, oy1] = (() => { const B = SET.shelf.map(bbox); return [Math.min(...B.map((b) => b[0])), Math.min(...B.map((b) => b[1])), Math.max(...B.map((b) => b[2])), Math.max(...B.map((b) => b[3]))]; })();
-  const occ = STILL ? '' : `<path d="M${r(ox0)} ${r(oy0)}H${r(ox1)}V${r(oy1)}H${r(ox0)}Z" style="fill:${t.base};stroke:none" opacity="0">${an('opacity', T, '0;0;1;1;0;0', `0;${kt(sh.a)};${kt(sh.b)};${kt(sh.r0)};${kt(sh.r1)};1`, 'calcMode="linear"')}</path>`;
+  const occ = STILL ? '' : `<path d="M${r(ox0)} ${r(oy0)}H${r(ox1)}V${r(oy1)}H${r(ox0)}Z" style="fill:${t.base};stroke:none" opacity="0">${an('opacity', T, '0;0;1;1;0;0', `0;${kt(sh.a)};${kt(sh.b)};${kt(sh.r0)};${kt(sh.r1)};1`)}</path>`;
   const shelf = layer('shelf', `${occ}${W('shelf', 'plant')}${group('shelf')}${plantSw}${group('server', 'cable')}${vis(srv.b, srv.r1, leds)}`);
 
   // ---- desk plane ----
@@ -489,7 +508,7 @@ function draw(t) {
   const near = layer('near', `${W('ball')}${group('chair')}${ballRoll}${bootRest.map((x) => pathOf(x)).join('')}${lace}`);
 
   // dust motes in the lamp light, three depth bins
-  const lit = sample((q) => glowL(q), 10, (v) => num(v, 2));
+  const lit = sampleS((q) => glowL(q), 10, (v) => num(v, 2), 0.006);
   const mote = (n, per, rise, size, op) => {
     let s = '';
     const KK = 12;

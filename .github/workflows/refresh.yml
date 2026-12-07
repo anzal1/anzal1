@@ -55,9 +55,12 @@ jobs:
       # v3 profile: live repos, posts and merged PRs, then every plate and the README.
       # GH_TOKEN is the repo token for the repo list; PROFILE_TOKEN (when set) sees
       # more of the PR search. The post covers are resized with ImageMagick, which
-      # the ubuntu-latest image no longer ships (sips is macOS only).
-      - name: Install ImageMagick
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends imagemagick
+      # the ubuntu-latest image no longer ships (sips is macOS only), and re-encoded
+      # with cwebp. fontTools cuts each plate's embedded fonts to the glyphs it draws.
+      - name: Install image and font tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends imagemagick webp
+          pip install --quiet fonttools brotli
 
       - name: Refresh v3 data
         env:

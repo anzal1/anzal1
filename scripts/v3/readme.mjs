@@ -14,7 +14,10 @@ const desc = (name) => {
   return (s.match(/<desc id="d">([^<]*)</) || [])[1] || name;
 };
 
-const pic = (name, { width = '860', alt = desc(name), base = 'assets/v3' } = {}) =>
+// Absolute raw URLs: a relative path renders as github.com/<repo>/raw/..., which costs every
+// image a redirect (0.25 to 0.5 s) before the bytes start. raw.githubusercontent.com is served direct.
+const RAW = 'https://raw.githubusercontent.com/anzal1/anzal1/main/assets/v3';
+const pic = (name, { width = '860', alt = desc(name), base = RAW } = {}) =>
   `<picture><source media="(prefers-color-scheme: dark)" srcset="${base}/${name}-dark.svg"><img alt="${alt}" src="${base}/${name}-light.svg" width="${width}"></picture>`;
 const linked = (href, inner) => `<a href="${href}">${inner}</a>`;
 
@@ -29,13 +32,13 @@ const REPOS = json('data/v3.json').repos;
 
 const HERO_ALT = desc('hero-line');
 const scenery = `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/v3/hero-line-dark.svg">
-  <img alt="${HERO_ALT}" src="assets/v3/hero-line-light.svg" width="860">
+  <source media="(prefers-color-scheme: dark)" srcset="${RAW}/hero-line-dark.svg">
+  <img alt="${HERO_ALT}" src="${RAW}/hero-line-light.svg" width="860">
 </picture>`;
 
 const links = LINKS.map(([n, href]) => {
   const label = copy.links[n];
-  return linked(href, `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/v3/link-${n}-dark.svg"><img alt="${label}" src="assets/v3/link-${n}-light.svg" height="32"></picture>`);
+  return linked(href, `<picture><source media="(prefers-color-scheme: dark)" srcset="${RAW}/link-${n}-dark.svg"><img alt="${label}" src="${RAW}/link-${n}-light.svg" height="32"></picture>`);
 }).join('&nbsp;');
 
 const repoRows = [];

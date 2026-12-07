@@ -6,9 +6,12 @@
  * Every plate is drawn twice, once per theme, from the same function:
  *   for (const t of THEMES) write(`assets/v3/x-${t.name}.svg`, draw(t))
  *
- * Pure Node, no network, no dependencies, like scripts/plates.mjs.
+ * Pure Node, no network, no npm dependencies. The embedded faces are cut down to
+ * the characters each plate draws by scripts/v3/subset_font.py (fontTools); if
+ * Python or fontTools is missing, the full faces are embedded instead.
  */
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -71,10 +74,42 @@ export function fa(face) {
   return `font-family="${MONA.family}" font-weight="${key(face)}"`;
 }
 
-/** One <style> block for the given faces. Embed once per SVG; svg() picks the faces from the body. */
-export function fontCss(faces = [400]) {
-  return [...new Set(faces.map(key))].map((k) =>
-    `@font-face{font-family:'${MONA.family}';font-weight:${k};font-style:normal;src:url(data:font/woff2;base64,${MONA.faces[k]}) format('woff2')}`).join('');
+/** Every character the body draws, from its <text> elements (tags stripped, entities decoded). */
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+function drawnText(body) {
+  let s = '';
+  for (const m of body.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)) s += m[1].replace(/<[^>]+>/g, '');
+  return s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (e, k) => k[0] === '#' ? String.fromCodePoint(k[1].toLowerCase() === 'x' ? parseInt(k.slice(2), 16) : Number(k.slice(1))) : ENT[k] ?? e);
+}
+
+/** The faces cut to `text`, cached per (faces, characters). Falls back to the full faces. */
+const SUBSETS = new Map();
+let subsetBroken = false;
+function subsetFaces(keys, text) {
+  const chars = [...new Set(text)].sort().join('');
+  const id = keys.join(',') + '|' + chars;
+  if (SUBSETS.has(id)) return SUBSETS.get(id);
+  let faces = Object.fromEntries(keys.map((k) => [k, MONA.faces[k]]));
+  if (!subsetBroken && chars.trim()) {
+    try {
+      const out = execFileSync('python3', [join(ROOT, 'scripts', 'v3', 'subset_font.py')], { input: JSON.stringify({ faces, text: chars }), maxBuffer: 1 << 26 });
+      faces = JSON.parse(out.toString());
+    } catch (e) {
+      subsetBroken = true;
+      console.warn(`fonts: subsetting unavailable (${String(e.message).split('\n')[0]}), embedding full faces`);
+    }
+  }
+  SUBSETS.set(id, faces);
+  return faces;
+}
+
+/** One <style> block for the given faces. Embed once per SVG; svg() picks the faces from the body
+ *  and, when `text` is given, keeps only the glyphs that text needs. */
+export function fontCss(faces = [400], text = null) {
+  const keys = [...new Set(faces.map(key))];
+  const src = text === null ? Object.fromEntries(keys.map((k) => [k, MONA.faces[k]])) : subsetFaces(keys, text);
+  return keys.map((k) =>
+    `@font-face{font-family:'${MONA.family}';font-weight:${k};font-style:normal;src:url(data:font/woff2;base64,${src[k]}) format('woff2')}`).join('');
 }
 
 /** Width in px of `text` at `size` px in `face`, from the face's advances. */
@@ -111,7 +146,7 @@ export function svg({ w, h, title, desc, body }) {
   for (const m of body.matchAll(/font-weight="(\d+)"/g)) used.add(Number(m[1]));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-labelledby="t d" font-family="${FONT}">
 <title id="t">${esc(title)}</title><desc id="d">${esc(desc)}</desc>
-<style>${fontCss([...used])}text{font-feature-settings:'tnum'}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<style>${fontCss([...used], drawnText(body))}text{font-feature-settings:'tnum'}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
 ${body}
 </svg>
 `;

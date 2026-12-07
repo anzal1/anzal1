@@ -1,7 +1,8 @@
 /**
  * Builds data/v3-posts.json: the newest four posts on anzalabidi.dev.
  * Reads the site's RSS feed for title, date and url, then each post page's
- * og:image, and crops the cover to 560 x 300 as a JPEG under 40 KB.
+ * og:image, and crops the cover to 560 x 300 as a JPEG under 40 KB, then re-encodes it
+ * as WebP (about half the bytes at the same look) when `cwebp` is installed.
  * Resizing uses ImageMagick (`magick`, then `convert`) and falls back to the
  * macOS `sips`, so it runs in Actions and locally.
  *
@@ -27,6 +28,18 @@ const tag = (s, t) => { const m = s.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`
 
 const has = (bin) => { try { execFileSync(bin, ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } };
 const IM = ['magick', 'convert'].find(has);
+const CWEBP = has('cwebp');
+/** WebP from the clean crop, at the highest quality that lands under 70% of the JPEG's bytes
+ *  (WebP holds up better than JPEG as quality drops); null when cwebp is missing or it never does. */
+function webp(jpg, out, size) {
+  if (!CWEBP) return null;
+  for (let q = 82; q >= 40; q -= 6) {
+    execFileSync('cwebp', ['-quiet', '-q', String(q), '-m', '6', jpg, '-o', out]);
+    const b = readFileSync(out);
+    if (b.length < size * 0.7) return b;
+  }
+  return null;
+}
 
 /** Crop-to-fill resize into out.jpg at the given quality (1 to 100). */
 function render(src, out, q) {
@@ -63,8 +76,11 @@ try {
     let buf, q;
     for (q = 86; q >= 30; q -= 4) { render(src, dst, q); buf = readFileSync(dst); if (buf.length < LIMIT) break; }
     if (buf.length >= LIMIT) throw new Error(`cover for ${p.slug} stays above ${LIMIT} bytes`);
-    console.log(`${p.date} ${p.slug.slice(0, 40)} cover ${buf.length} bytes (q${q}, ${IM ?? 'sips'})`);
-    out.push({ ...p, cover: buf.toString('base64') });
+    // Re-encode from a high-quality crop, not from the squeezed JPEG, so WebP starts from clean pixels.
+    const hi = join(dir, 'hi.jpg'); render(src, hi, 94);
+    const wb = webp(hi, join(dir, 'out.webp'), buf.length);
+    console.log(`${p.date} ${p.slug.slice(0, 40)} cover ${buf.length} bytes jpeg q${q}${wb ? `, ${wb.length} bytes webp` : ''} (${IM ?? 'sips'})`);
+    out.push({ ...p, cover: (wb ?? buf).toString('base64'), coverType: wb ? 'image/webp' : 'image/jpeg' });
   }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 if (out.length < COUNT) throw new Error(`only ${out.length} posts found`);
