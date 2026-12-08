@@ -5,8 +5,8 @@
    "name": "nullhawk",
    "url": "https://github.com/anzal1/nullhawk",
    "description": "Security bug hunting harness for your own agents.",
-   "stars": 35,
-   "forks": 12,
+   "stars": 36,
+   "forks": 13,
    "language": "Shell",
    "pushedAt": "2026-11-27T19:05:19Z",
    "slug": "nullhawk"
