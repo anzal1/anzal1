@@ -16,7 +16,7 @@
    "name": "panoply",
    "url": "https://github.com/anzal1/panoply",
    "description": "Every offline file tool in one open source app.",
-   "stars": 31,
+   "stars": 32,
    "forks": 2,
    "language": "Rust",
    "pushedAt": "2026-12-01T20:05:01Z",
@@ -30,7 +30,7 @@
    "stars": 24,
    "forks": 4,
    "language": "TypeScript",
-   "pushedAt": "2026-10-12T18:04:01Z",
+   "pushedAt": "2026-12-10T07:36:17Z",
    "slug": "quicky-wiki"
   },
   {
