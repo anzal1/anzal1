@@ -25,7 +25,7 @@ const LINKS = [
   ['site', 'https://anzalabidi.dev'],
   ['writing', 'https://anzalabidi.dev/writing/'],
   ['x', 'https://x.com/AnzalAbidi'],
-  ['linkedin', 'https://www.linkedin.com/in/anzal-husain-abidi-740a40204/'],
+  ['linkedin', 'https://www.linkedin.com/in/anzalabidi/'],
   ['email', 'mailto:anzalabidi@gmail.com'],
 ];
 const REPOS = json('data/v3.json').repos;
