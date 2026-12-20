@@ -1,5 +1,5 @@
 {
-  "refreshedAt": "2026-12-20T12:08:45.500Z",
+  "refreshedAt": "2026-12-20T17:18:20.040Z",
   "stale": [],
   "activity": {
     "total": 1431,
@@ -16,7 +16,7 @@
   "github": {
     "followers": 54,
     "repos": 25,
-    "stars": 104,
+    "stars": 103,
     "languages": [
       {
         "name": "JavaScript",
@@ -54,7 +54,7 @@
       },
       {
         "name": "ai-system-design",
-        "stars": 14,
+        "stars": 13,
         "lang": "Python",
         "desc": "A practical open-source guide to designing production AI systems: RAG, a"
       },
@@ -90,7 +90,7 @@
   },
   "site": {
     "status": 200,
-    "ms": 109
+    "ms": 122
   },
   "streak": 15,
   "total": 5305
