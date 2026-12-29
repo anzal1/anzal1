@@ -2,6 +2,17 @@
  "repos": [
   {
    "owner": "anzal1",
+   "name": "panoply",
+   "url": "https://github.com/anzal1/panoply",
+   "description": "Every offline file tool in one open source app.",
+   "stars": 37,
+   "forks": 3,
+   "language": "Rust",
+   "pushedAt": "2026-12-01T20:05:01Z",
+   "slug": "panoply"
+  },
+  {
+   "owner": "anzal1",
    "name": "nullhawk",
    "url": "https://github.com/anzal1/nullhawk",
    "description": "Security bug hunting harness for your own agents.",
@@ -10,17 +21,6 @@
    "language": "Shell",
    "pushedAt": "2026-11-27T19:05:19Z",
    "slug": "nullhawk"
-  },
-  {
-   "owner": "anzal1",
-   "name": "panoply",
-   "url": "https://github.com/anzal1/panoply",
-   "description": "Every offline file tool in one open source app.",
-   "stars": 36,
-   "forks": 3,
-   "language": "Rust",
-   "pushedAt": "2026-12-01T20:05:01Z",
-   "slug": "panoply"
   },
   {
    "owner": "halleylabs",
